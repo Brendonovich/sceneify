@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
-    "lib": ["esnext"],
+    "lib": ["esnext", "DOM"],
+    "skipLibCheck": true,
     "module": "commonjs",
     "moduleResolution": "node",
     "strict": true,

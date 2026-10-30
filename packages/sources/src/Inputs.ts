@@ -8,9 +8,9 @@ const OBSFont = Schema.Struct({
   style: Schema.String,
 });
 
-const OBSVideoRange = Schema.Literal(0, 1, 2);
+const OBSVideoRange = Schema.Literals([0, 1, 2]);
 
-export class BrowserSource extends InputType("browser_source")({
+export class BrowserSource extends InputType("browser_source", {
   url: Schema.String,
   width: Schema.Number,
   height: Schema.Number,
@@ -23,19 +23,19 @@ export class BrowserSource extends InputType("browser_source")({
   webpage_control_level: Schema.Number,
 }) {}
 
-export class ColorSource extends InputType("color_source_v3")({
+export class ColorSource extends InputType("color_source_v3", {
   color: Schema.Number,
   width: Schema.Number,
   height: Schema.Number,
 }) {}
 
-export class ImageSource extends InputType("image_source")({
+export class ImageSource extends InputType("image_source", {
   file: Schema.String,
   unload: Schema.Boolean,
   linear_alpha: Schema.Boolean,
 }) {}
 
-export class FreetypeTextSource extends InputType("text_ft2_source_v2")({
+export class FreetypeTextSource extends InputType("text_ft2_source_v2", {
   font: OBSFont,
   text: Schema.String,
   from_file: Schema.Boolean,
@@ -51,13 +51,13 @@ export class FreetypeTextSource extends InputType("text_ft2_source_v2")({
   word_wrap: Schema.Boolean,
 }) {}
 
-export class GdiPlusTextSource extends InputType("text_gdiplus_v2")({
+export class GdiPlusTextSource extends InputType("text_gdiplus_v2", {
   font: OBSFont,
   use_file: Schema.Boolean,
   text: Schema.String,
   file: Schema.String,
   antialiasing: Schema.Boolean,
-  transform: Schema.Literal(0, 1, 2, 3),
+  transform: Schema.Literals([0, 1, 2, 3]),
   vertical: Schema.Boolean,
   color: Schema.Number,
   opacity: Schema.Number,
@@ -67,8 +67,8 @@ export class GdiPlusTextSource extends InputType("text_gdiplus_v2")({
   gradient_dir: Schema.Number,
   bk_color: Schema.Number,
   bk_opacity: Schema.Number,
-  align: Schema.Literal("left", "center", "right"),
-  valign: Schema.Literal("top", "center", "bottom"),
+  align: Schema.Literals(["left", "center", "right"]),
+  valign: Schema.Literals(["top", "center", "bottom"]),
   outline: Schema.Boolean,
   outline_size: Schema.Number,
   outline_color: Schema.Number,
@@ -81,7 +81,7 @@ export class GdiPlusTextSource extends InputType("text_gdiplus_v2")({
   extends_wrap: Schema.Boolean,
 }) {}
 
-export class MediaSource extends InputType("ffmpeg_source")({
+export class MediaSource extends InputType("ffmpeg_source", {
   is_local_file: Schema.Boolean,
   local_file: Schema.String,
   looping: Schema.Boolean,
@@ -100,13 +100,13 @@ export class MediaSource extends InputType("ffmpeg_source")({
   log_changes: Schema.Boolean,
 }) {}
 
-export class DisplayCaptureSource extends InputType("monitor_capture")({
+export class DisplayCaptureSource extends InputType("monitor_capture", {
   monitor: Schema.Number,
   compatibility: Schema.Boolean,
   capture_cursor: Schema.Boolean,
 }) {}
 
-export class VideoCaptureSource extends InputType("av_capture_input_v2")({
+export class VideoCaptureSource extends InputType("av_capture_input_v2", {
   color_space: Schema.Number,
   enable_audio: Schema.Boolean,
   input_format: Schema.Number,
@@ -116,30 +116,30 @@ export class VideoCaptureSource extends InputType("av_capture_input_v2")({
   video_range: Schema.Number,
 }) {}
 
-export class DecklinkInput extends InputType("decklink-input")({
+export class DecklinkInput extends InputType("decklink-input", {
   device_name: Schema.String,
   device_hash: Schema.String,
   video_connection: Schema.Number,
   audio_connection: Schema.Number,
   mode_id: Schema.Number,
-  pixel_format: Schema.Literal(0x32767579, 0x76323130, 0x42475241),
-  color_space: Schema.Literal(0, 1, 2),
+  pixel_format: Schema.Literals([0x32767579, 0x76323130, 0x42475241]),
+  color_space: Schema.Literals([0, 1, 2]),
   color_range: OBSVideoRange,
-  channel_format: Schema.Literal(0, 2, 3, 4, 5, 6, 8),
+  channel_format: Schema.Literals([0, 2, 3, 4, 5, 6, 8]),
   swap: Schema.Boolean,
   buffering: Schema.Boolean,
   deactivate_when_not_showing: Schema.Boolean,
   allow_10_bit: Schema.Boolean,
 }) {}
 
-export class CoreAudioInputCapture extends InputType("coreaudio_input_capture")(
+export class CoreAudioInputCapture extends InputType("coreaudio_input_capture", 
   {
     device_id: Schema.String,
     enable_downmix: Schema.Boolean,
   }
 ) {}
 
-export class MacOSScreenCapture extends InputType("screen_capture")({
+export class MacOSScreenCapture extends InputType("screen_capture", {
   application: Schema.String,
   display_uuid: Schema.String,
   hide_obs: Schema.Boolean,
@@ -150,7 +150,7 @@ export class MacOSScreenCapture extends InputType("screen_capture")({
   window: Schema.Number,
 }) {}
 
-export class SlideshowV2 extends InputType("slideshow_v2")({
+export class SlideshowV2 extends InputType("slideshow_v2", {
   playback_behavior: Schema.String,
   playback_mode: Schema.String,
   slide_mode: Schema.String,
@@ -160,25 +160,25 @@ export class SlideshowV2 extends InputType("slideshow_v2")({
   use_custom_size: Schema.String,
 }) {}
 
-export class MacOSAVCapture extends InputType("macos-avcapture")({
+export class MacOSAVCapture extends InputType("macos-avcapture", {
   device: Schema.String,
   enable_audio: Schema.Boolean,
   preset: Schema.String,
   use_preset: Schema.Boolean,
 }) {}
 
-export class MacOSAVCaptureFast extends InputType("macos-avcapture-fast")({
+export class MacOSAVCaptureFast extends InputType("macos-avcapture-fast", {
   device: Schema.String,
   enable_audio: Schema.Boolean,
   use_preset: Schema.Boolean,
 }) {}
 
-export class SCKAudioCapture extends InputType("sck_audio_capture")({
+export class SCKAudioCapture extends InputType("sck_audio_capture", {
   application: Schema.String,
   type: Schema.Number,
 }) {}
 
-export class DisplayCapture extends InputType("display_capture")({
+export class DisplayCapture extends InputType("display_capture", {
   crop_mode: Schema.Number,
   display_uuid: Schema.String,
   show_cursor: Schema.Boolean,
@@ -186,17 +186,15 @@ export class DisplayCapture extends InputType("display_capture")({
   window: Schema.Number,
 }) {}
 
-export class WindowCapture extends InputType("window_capture")({
+export class WindowCapture extends InputType("window_capture", {
   show_empty_names: Schema.Boolean,
   show_shadow: Schema.Boolean,
   window: Schema.Number,
 }) {}
 
-export class CoreAudioOutputCapture extends InputType(
-  "coreaudio_output_capture"
-)({
+export class CoreAudioOutputCapture extends InputType("coreaudio_output_capture", {
   device_id: Schema.String,
   enable_downmix: Schema.Boolean,
 }) {}
 
-export class SyphonInput extends InputType("syphon-input")({}) {}
+export class SyphonInput extends InputType("syphon-input", {}) {}

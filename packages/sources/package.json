@@ -20,15 +20,15 @@
   },
   "dependencies": {
     "@sceneify/core-rewrite": "workspace:*",
-    "effect": "^3.12.0",
+    "effect": "^4.1.0",
     "tsgo": "npm:@typescript/native-preview",
     "obs-websocket-js": "^5.0.6"
   },
   "devDependencies": {
-    "@effect/language-service": "^0.62.5",
-    "@effect/vitest": "^0.27.0",
-    "@vitest/coverage-v8": "^4.0.16",
-    "vitest": "^4.0.16",
+    "@effect/language-service": "^0.87.5",
+    "@effect/vitest": "^4.1.0",
+    "@vitest/coverage-v8": "^5.0.5",
+    "vitest": "^5.0.5",
     "vitest-tsconfig-paths": "^3.4.1"
   },
   "files": [

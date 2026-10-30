@@ -190,7 +190,7 @@ export function inferSchema(value: unknown): string {
     const elementSchema =
       elementSchemas.length === 1
         ? elementSchemas[0]
-        : `Schema.Union(${elementSchemas.join(", ")})`;
+        : `Schema.Union([${elementSchemas.join(", ")}])`;
     return `Schema.Array(${elementSchema})`;
   }
 

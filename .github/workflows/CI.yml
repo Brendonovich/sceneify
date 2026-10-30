@@ -64,10 +64,14 @@ jobs:
           cache: 'pnpm'
       - name: Install dependencies
         run: pnpm i --frozen-lockfile
+      - name: Build packages
+        run: pnpm build:p0
       - name: Test core rewrite
         run: pnpm --filter @sceneify/core-rewrite test -- --run
       - name: Test code generator
         run: pnpm --filter @sceneify/obs-to-code test -- --run
+      - name: Test sources
+        run: pnpm --filter @sceneify/sources test -- --run
 
   publish:
     name: 'Publish to NPM'

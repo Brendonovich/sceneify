@@ -1,4 +1,4 @@
-import { Effect, Ref } from "effect";
+import { Effect, Ref, Semaphore } from "effect";
 import { InvalidDeclarationError, NameConflictError } from "./errors.ts";
 import * as Filter from "./Filter.ts";
 import type { FilterType } from "./FilterType.ts";
@@ -87,7 +87,7 @@ export const makeSceneSync = (
     const pendingItemIdsRef = yield* Ref.make(
       new Map<string, ReadonlySet<number>>()
     );
-    const syncSemaphore = yield* Effect.makeSemaphore(1);
+    const syncSemaphore = yield* Semaphore.make(1);
 
     const markPending = (key: string) =>
       Ref.update(pendingRef, (values) => new Set(values).add(key));

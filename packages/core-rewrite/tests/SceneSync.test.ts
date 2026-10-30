@@ -23,7 +23,7 @@ class ColorCorrection extends FilterType("color_filter_v2", {
 }) {}
 
 class Crop extends FilterType("crop_filter", {
-  left: Schema.Number,
+  failure: Schema.Number,
 }) {}
 
 const owned = { SCENEIFY: {} } as const;
@@ -57,13 +57,13 @@ const mutationTypes = (
 
 const errorTag = <A, E>(
   result:
-    | { readonly _tag: "Left"; readonly left: E }
+    | { readonly _tag: "Failure"; readonly failure: E }
     | {
-        readonly _tag: "Right";
-        readonly right: A;
+        readonly _tag: "Success";
+        readonly success: A;
       }
 ) =>
-  result._tag === "Left" ? (result.left as { _tag: string })._tag : "Right";
+  result._tag === "Failure" ? (result.failure as { _tag: string })._tag : "Success";
 
 describe("Scene sync black-box reconciliation", () => {
   describe("declaration validation", () => {
@@ -71,16 +71,16 @@ describe("Scene sync black-box reconciliation", () => {
       ["negative", -1],
       ["fractional", 0.5],
     ] as const) {
-      it.scoped(`rejects a ${label} scene item index before mutation`, () => {
+      it.effect(`rejects a ${label} scene item index before mutation`, () => {
         const declaration = oneItem(browser(), "Main", { index });
         const { layer, calls, snapshot } = createTestLayer();
         const before = snapshot();
 
         return Effect.gen(function* () {
-          const result = yield* Effect.either(Scene.sync(declaration));
+          const result = yield* Effect.result(Scene.sync(declaration));
           expect(result).toMatchObject({
-            _tag: "Left",
-            left: {
+            _tag: "Failure",
+            failure: {
               _tag: "InvalidDeclarationError",
               message: `Scene item "browser" index must be a non-negative integer`,
             },
@@ -91,7 +91,7 @@ describe("Scene sync black-box reconciliation", () => {
       });
     }
 
-    it.scoped("rejects duplicate scene item indexes before mutation", () => {
+    it.effect("rejects duplicate scene item indexes before mutation", () => {
       const first = browser("First");
       const second = browser("Second");
       const declaration = Scene.declare({
@@ -105,10 +105,10 @@ describe("Scene sync black-box reconciliation", () => {
       const before = snapshot();
 
       return Effect.gen(function* () {
-        const result = yield* Effect.either(Scene.sync(declaration));
+        const result = yield* Effect.result(Scene.sync(declaration));
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: {
+          _tag: "Failure",
+          failure: {
             _tag: "InvalidDeclarationError",
             message: 'Scene "Main" contains duplicate indexes',
           },
@@ -118,7 +118,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("rejects negative filter indexes before mutation", () => {
+    it.effect("rejects negative filter indexes before mutation", () => {
       const declaration = oneItem(
         browser("Browser", {
           filters: {
@@ -130,10 +130,10 @@ describe("Scene sync black-box reconciliation", () => {
       const before = snapshot();
 
       return Effect.gen(function* () {
-        const result = yield* Effect.either(Scene.sync(declaration));
+        const result = yield* Effect.result(Scene.sync(declaration));
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: {
+          _tag: "Failure",
+          failure: {
             _tag: "InvalidDeclarationError",
             message:
               'Filter "color" on "Browser" index must be a non-negative integer',
@@ -144,7 +144,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("rejects duplicate filter indexes before mutation", () => {
+    it.effect("rejects duplicate filter indexes before mutation", () => {
       const declaration = Scene.declare({
         name: "Main",
         items: {},
@@ -157,10 +157,10 @@ describe("Scene sync black-box reconciliation", () => {
       const before = snapshot();
 
       return Effect.gen(function* () {
-        const result = yield* Effect.either(Scene.sync(declaration));
+        const result = yield* Effect.result(Scene.sync(declaration));
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: {
+          _tag: "Failure",
+          failure: {
             _tag: "InvalidDeclarationError",
             message: 'Filters on "Main" contains duplicate indexes',
           },
@@ -170,7 +170,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("rejects duplicate filter names before mutation", () => {
+    it.effect("rejects duplicate filter names before mutation", () => {
       const declaration = oneItem(
         browser("Browser", {
           filters: {
@@ -183,10 +183,10 @@ describe("Scene sync black-box reconciliation", () => {
       const before = snapshot();
 
       return Effect.gen(function* () {
-        const result = yield* Effect.either(Scene.sync(declaration));
+        const result = yield* Effect.result(Scene.sync(declaration));
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: {
+          _tag: "Failure",
+          failure: {
             _tag: "InvalidDeclarationError",
             message: 'Source "Browser" contains duplicate filter names',
           },
@@ -196,7 +196,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("rejects distinct declarations for the same input name", () => {
+    it.effect("rejects distinct declarations for the same input name", () => {
       const declaration = Scene.declare({
         name: "Main",
         items: {
@@ -209,10 +209,10 @@ describe("Scene sync black-box reconciliation", () => {
       const { layer, calls } = createTestLayer();
 
       return Effect.gen(function* () {
-        const result = yield* Effect.either(Scene.sync(declaration));
+        const result = yield* Effect.result(Scene.sync(declaration));
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: {
+          _tag: "Failure",
+          failure: {
             _tag: "InvalidDeclarationError",
             message: 'Input "Shared" has multiple declarations',
           },
@@ -221,7 +221,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped(
+    it.effect(
       "reports kind conflicts between duplicate input declarations",
       () => {
         const declaration = Scene.declare({
@@ -234,10 +234,10 @@ describe("Scene sync black-box reconciliation", () => {
         const { layer, calls } = createTestLayer();
 
         return Effect.gen(function* () {
-          const result = yield* Effect.either(Scene.sync(declaration));
+          const result = yield* Effect.result(Scene.sync(declaration));
           expect(result).toMatchObject({
-            _tag: "Left",
-            left: {
+            _tag: "Failure",
+            failure: {
               _tag: "NameConflictError",
               name: "Shared",
               expectedKind: "browser_source",
@@ -251,7 +251,7 @@ describe("Scene sync black-box reconciliation", () => {
   });
 
   describe("scene ownership and inputs", () => {
-    it.scoped(
+    it.effect(
       "creates owned scene and input metadata in mutation order",
       () => {
         const declaration = oneItem(
@@ -301,7 +301,7 @@ describe("Scene sync black-box reconciliation", () => {
       }
     );
 
-    it.scoped("reuses an owned scene and preserves unrelated metadata", () => {
+    it.effect("reuses an owned scene and preserves unrelated metadata", () => {
       const declaration = Scene.declare({ name: "Main", items: {} });
       const { layer, calls, snapshot } = createTestLayer({
         scenes: [
@@ -326,7 +326,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("rejects an unowned scene without changing it", () => {
+    it.effect("rejects an unowned scene without changing it", () => {
       const declaration = Scene.declare({ name: "Main", items: {} });
       const { layer, calls, snapshot } = createTestLayer({
         scenes: [{ name: "Main", privateSettings: { custom: true } }],
@@ -334,17 +334,17 @@ describe("Scene sync black-box reconciliation", () => {
       const before = snapshot();
 
       return Effect.gen(function* () {
-        const result = yield* Effect.either(Scene.sync(declaration));
+        const result = yield* Effect.result(Scene.sync(declaration));
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: { _tag: "NameConflictError", name: "Main" },
+          _tag: "Failure",
+          failure: { _tag: "NameConflictError", name: "Main" },
         });
         expect(snapshot()).toBe(before);
         expect(mutations(calls)).toEqual([]);
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("reuses an owned input and overlays declared settings", () => {
+    it.effect("reuses an owned input and overlays declared settings", () => {
       const declaration = oneItem(
         browser("Browser", { settings: { url: "new", width: 1920 } })
       );
@@ -381,7 +381,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped(
+    it.effect(
       "creates one input for repeated references to one declaration",
       () => {
         const source = browser("Shared");
@@ -423,7 +423,7 @@ describe("Scene sync black-box reconciliation", () => {
         expected: { _tag: "NameConflictError", name: "Browser" },
       },
     ] as const) {
-      it.scoped(
+      it.effect(
         `rejects a ${conflict.label} existing input without mutation`,
         () => {
           const { layer, calls, snapshot } = createTestLayer({
@@ -433,10 +433,10 @@ describe("Scene sync black-box reconciliation", () => {
           const before = snapshot();
 
           return Effect.gen(function* () {
-            const result = yield* Effect.either(Scene.sync(oneItem(browser())));
+            const result = yield* Effect.result(Scene.sync(oneItem(browser())));
             expect(result).toMatchObject({
-              _tag: "Left",
-              left: conflict.expected,
+              _tag: "Failure",
+              failure: conflict.expected,
             });
             expect(snapshot()).toBe(before);
             expect(mutations(calls)).toEqual([]);
@@ -447,7 +447,7 @@ describe("Scene sync black-box reconciliation", () => {
   });
 
   describe("input and scene filters", () => {
-    it.scoped("creates and configures input and scene filters", () => {
+    it.effect("creates and configures input and scene filters", () => {
       const source = browser("Browser", {
         filters: {
           inputColor: {
@@ -465,7 +465,7 @@ describe("Scene sync black-box reconciliation", () => {
           sceneCrop: {
             type: Crop,
             name: "Scene Crop",
-            settings: { left: 12 },
+            settings: { failure: 12 },
             enabled: false,
           },
         },
@@ -486,7 +486,7 @@ describe("Scene sync black-box reconciliation", () => {
           {
             name: "Scene Crop",
             kind: "crop_filter",
-            settings: { left: 12 },
+            settings: { failure: 12 },
             enabled: false,
           },
         ]);
@@ -499,7 +499,7 @@ describe("Scene sync black-box reconciliation", () => {
             sourceName: "Main",
             filterName: "Scene Crop",
             filterKind: "crop_filter",
-            filterSettings: { left: 12 },
+            filterSettings: { failure: 12 },
           },
           {
             sourceName: "Browser",
@@ -511,7 +511,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("rejects owned filters whose kind differs", () => {
+    it.effect("rejects owned filters whose kind differs", () => {
       const declaration = oneItem(
         browser("Browser", {
           filters: { color: { type: ColorCorrection, name: "Color" } },
@@ -533,10 +533,10 @@ describe("Scene sync black-box reconciliation", () => {
       const before = snapshot();
 
       return Effect.gen(function* () {
-        const result = yield* Effect.either(Scene.sync(declaration));
+        const result = yield* Effect.result(Scene.sync(declaration));
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: {
+          _tag: "Failure",
+          failure: {
             _tag: "NameConflictError",
             name: "Browser/Color",
             expectedKind: "color_filter_v2",
@@ -548,7 +548,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("rejects unowned filters on both input and scene sources", () => {
+    it.effect("rejects unowned filters on both input and scene sources", () => {
       const source = browser("Browser", {
         filters: { input: { type: ColorCorrection, name: "Manual Input" } },
       });
@@ -577,17 +577,17 @@ describe("Scene sync black-box reconciliation", () => {
       const before = snapshot();
 
       return Effect.gen(function* () {
-        const result = yield* Effect.either(Scene.sync(declaration));
+        const result = yield* Effect.result(Scene.sync(declaration));
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: { _tag: "NameConflictError", name: "Main/Manual Scene" },
+          _tag: "Failure",
+          failure: { _tag: "NameConflictError", name: "Main/Manual Scene" },
         });
         expect(snapshot()).toBe(before);
         expect(mutations(calls)).toEqual([]);
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped(
+    it.effect(
       "removes stale owned filters but preserves manual filters",
       () => {
         const declaration = Scene.declare({ name: "Main", items: {} });
@@ -636,7 +636,7 @@ describe("Scene sync black-box reconciliation", () => {
       }
     );
 
-    it.scoped("clears stale filter metadata when the filter is absent", () => {
+    it.effect("clears stale filter metadata when the filter is absent", () => {
       const declaration = Scene.declare({ name: "Main", items: {} });
       const { layer, calls, snapshot } = createTestLayer({
         scenes: [
@@ -658,7 +658,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped(
+    it.effect(
       "replaces a renamed owned filter and updates its key metadata",
       () => {
         const declaration = Scene.declare({
@@ -702,7 +702,7 @@ describe("Scene sync black-box reconciliation", () => {
       }
     );
 
-    it.scoped(
+    it.effect(
       "applies explicit input and scene filter indexes deterministically",
       () => {
         const source = browser("Browser", {
@@ -763,7 +763,7 @@ describe("Scene sync black-box reconciliation", () => {
   });
 
   describe("scene items", () => {
-    it.scoped("matches owned same-source items by metadata key", () => {
+    it.effect("matches owned same-source items by metadata key", () => {
       const source = browser("Browser");
       const declaration = Scene.declare({
         name: "Main",
@@ -804,7 +804,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped(
+    it.effect(
       "preserves a manual same-source item while creating an owned one",
       () => {
         const declaration = oneItem(browser());
@@ -838,7 +838,7 @@ describe("Scene sync black-box reconciliation", () => {
       }
     );
 
-    it.scoped("removes all stale owned items and leaves manual items", () => {
+    it.effect("removes all stale owned items and leaves manual items", () => {
       const declaration = Scene.declare({ name: "Main", items: {} });
       const { layer, calls, snapshot } = createTestLayer({
         inputs: [
@@ -881,7 +881,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("applies scene item defaults and explicit state", () => {
+    it.effect("applies scene item defaults and explicit state", () => {
       const first = browser("First", { settings: { width: 100, height: 50 } });
       const second = browser("Second");
       const declaration = Scene.declare({
@@ -935,7 +935,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped(
+    it.effect(
       "keeps duplicate same-source IDs stable across repeated syncs",
       () => {
         const source = browser("Browser");
@@ -965,7 +965,7 @@ describe("Scene sync black-box reconciliation", () => {
   });
 
   describe("failures, retries, and serialization", () => {
-    it.scoped(
+    it.effect(
       "stops later mutations and registers only after a successful sync",
       () => {
         const declaration = oneItem(
@@ -984,7 +984,7 @@ describe("Scene sync black-box reconciliation", () => {
 
         return Effect.gen(function* () {
           const sceneify = yield* Sceneify;
-          expect(errorTag(yield* Effect.either(Scene.sync(declaration)))).toBe(
+          expect(errorTag(yield* Effect.result(Scene.sync(declaration)))).toBe(
             "OBSError"
           );
           expect(yield* sceneify.hasInput("Browser")).toBe(false);
@@ -1005,7 +1005,7 @@ describe("Scene sync black-box reconciliation", () => {
       }
     );
 
-    it.scoped(
+    it.effect(
       "retries after a lost metadata response without duplicate creation",
       () => {
         const declaration = Scene.declare({ name: "Main", items: {} });
@@ -1020,7 +1020,7 @@ describe("Scene sync black-box reconciliation", () => {
         });
 
         return Effect.gen(function* () {
-          expect(errorTag(yield* Effect.either(Scene.sync(declaration)))).toBe(
+          expect(errorTag(yield* Effect.result(Scene.sync(declaration)))).toBe(
             "OBSError"
           );
           yield* Scene.sync(declaration);
@@ -1033,7 +1033,7 @@ describe("Scene sync black-box reconciliation", () => {
       }
     );
 
-    it.scoped(
+    it.effect(
       "retries input settings and updates the registry only on success",
       () => {
         const declaration = oneItem(
@@ -1051,7 +1051,7 @@ describe("Scene sync black-box reconciliation", () => {
 
         return Effect.gen(function* () {
           const sceneify = yield* Sceneify;
-          expect(errorTag(yield* Effect.either(Scene.sync(declaration)))).toBe(
+          expect(errorTag(yield* Effect.result(Scene.sync(declaration)))).toBe(
             "OBSError"
           );
           expect(yield* sceneify.hasInput("Browser")).toBe(false);
@@ -1067,7 +1067,7 @@ describe("Scene sync black-box reconciliation", () => {
       }
     );
 
-    it.scoped(
+    it.effect(
       "recovers a lost input creation response using the newly created item",
       () => {
         const declaration = oneItem(browser());
@@ -1089,7 +1089,7 @@ describe("Scene sync black-box reconciliation", () => {
         });
 
         return Effect.gen(function* () {
-          expect(errorTag(yield* Effect.either(Scene.sync(declaration)))).toBe(
+          expect(errorTag(yield* Effect.result(Scene.sync(declaration)))).toBe(
             "OBSError"
           );
           yield* service.call("SetSceneItemIndex", {
@@ -1115,7 +1115,7 @@ describe("Scene sync black-box reconciliation", () => {
       }
     );
 
-    it.scoped(
+    it.effect(
       "recovers a lost scene item creation response using baseline IDs",
       () => {
         const declaration = oneItem(browser());
@@ -1140,7 +1140,7 @@ describe("Scene sync black-box reconciliation", () => {
         });
 
         return Effect.gen(function* () {
-          expect(errorTag(yield* Effect.either(Scene.sync(declaration)))).toBe(
+          expect(errorTag(yield* Effect.result(Scene.sync(declaration)))).toBe(
             "OBSError"
           );
           yield* service.call("CreateSceneItem", {
@@ -1166,7 +1166,7 @@ describe("Scene sync black-box reconciliation", () => {
       }
     );
 
-    it.scoped("runtime createItem reuses an existing owned input", () => {
+    it.effect("runtime createItem reuses an existing owned input", () => {
       const { layer, calls, snapshot } = createTestLayer({
         inputs: [
           { name: "Browser", kind: "browser_source", privateSettings: owned },
@@ -1192,7 +1192,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("runtime createItem rejects an existing wrong-kind input", () => {
+    it.effect("runtime createItem rejects an existing wrong-kind input", () => {
       const { layer, calls } = createTestLayer({
         inputs: [
           { name: "Browser", kind: "color_source_v3", privateSettings: owned },
@@ -1203,12 +1203,12 @@ describe("Scene sync black-box reconciliation", () => {
         const scene = yield* Scene.sync(
           Scene.declare({ name: "Main", items: {} })
         );
-        const result = yield* Effect.either(
+        const result = yield* Effect.result(
           scene.createItem({ type: BrowserSource, name: "Browser" })
         );
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: {
+          _tag: "Failure",
+          failure: {
             _tag: "NameConflictError",
             name: "Browser",
             expectedKind: "browser_source",
@@ -1221,7 +1221,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("runtime createItem rejects an existing unowned input", () => {
+    it.effect("runtime createItem rejects an existing unowned input", () => {
       const { layer, calls } = createTestLayer({
         inputs: [{ name: "Browser", kind: "browser_source" }],
       });
@@ -1230,12 +1230,12 @@ describe("Scene sync black-box reconciliation", () => {
         const scene = yield* Scene.sync(
           Scene.declare({ name: "Main", items: {} })
         );
-        const result = yield* Effect.either(
+        const result = yield* Effect.result(
           scene.createItem({ type: BrowserSource, name: "Browser" })
         );
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: { _tag: "NameConflictError", name: "Browser" },
+          _tag: "Failure",
+          failure: { _tag: "NameConflictError", name: "Browser" },
         });
         expect(
           calls.some(({ requestType }) => requestType === "CreateSceneItem")
@@ -1243,7 +1243,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("retries stale item removal without recreating resources", () => {
+    it.effect("retries stale item removal without recreating resources", () => {
       const declaration = Scene.declare({ name: "Main", items: {} });
       const { layer, calls, snapshot } = createTestLayer({
         inputs: [
@@ -1268,7 +1268,7 @@ describe("Scene sync black-box reconciliation", () => {
       });
 
       return Effect.gen(function* () {
-        expect(errorTag(yield* Effect.either(Scene.sync(declaration)))).toBe(
+        expect(errorTag(yield* Effect.result(Scene.sync(declaration)))).toBe(
           "OBSError"
         );
         expect(snapshot().scenes[0]?.items).toHaveLength(1);
@@ -1283,7 +1283,7 @@ describe("Scene sync black-box reconciliation", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scopedLive(
+    it.live(
       "serializes different declarations that share an input",
       () => {
         const source = browser("Shared");
@@ -1315,7 +1315,7 @@ describe("Scene sync black-box reconciliation", () => {
       }
     );
 
-    it.scoped("sceneify.clear discards pending recovery ownership", () => {
+    it.effect("sceneify.clear discards pending recovery ownership", () => {
       const declaration = Scene.declare({ name: "Main", items: {} });
       const { layer, calls, snapshot } = createTestLayer({
         failures: [
@@ -1329,14 +1329,14 @@ describe("Scene sync black-box reconciliation", () => {
 
       return Effect.gen(function* () {
         const sceneify = yield* Sceneify;
-        expect(errorTag(yield* Effect.either(Scene.sync(declaration)))).toBe(
+        expect(errorTag(yield* Effect.result(Scene.sync(declaration)))).toBe(
           "OBSError"
         );
         yield* sceneify.clear();
-        const retried = yield* Effect.either(Scene.sync(declaration));
+        const retried = yield* Effect.result(Scene.sync(declaration));
         expect(retried).toMatchObject({
-          _tag: "Left",
-          left: { _tag: "NameConflictError", name: "Main" },
+          _tag: "Failure",
+          failure: { _tag: "NameConflictError", name: "Main" },
         });
         expect(snapshot().scenes[0]?.privateSettings).toEqual({});
         expect(

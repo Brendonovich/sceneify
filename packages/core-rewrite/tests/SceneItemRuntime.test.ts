@@ -307,10 +307,10 @@ describe("SceneItem", () => {
           declared: true,
         });
 
-        const either = yield* Effect.either(item.remove());
+        const either = yield* Effect.result(item.remove());
         expect(either).toMatchObject({
-          _tag: "Left",
-          left: {
+          _tag: "Failure",
+          failure: {
             _tag: "DeclaredSceneItemRemovalError",
             sceneName: "Main Scene",
             sceneItemId: 42,
@@ -344,7 +344,7 @@ describe("SceneItem", () => {
           declared: true,
         });
 
-        yield* Effect.either(item.remove());
+        yield* Effect.result(item.remove());
 
         const removeCalls = calls.filter(
           (c) => c.requestType === "RemoveSceneItem"

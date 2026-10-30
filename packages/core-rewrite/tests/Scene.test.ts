@@ -29,7 +29,7 @@ class ColorCorrection extends FilterType("color_filter_v2", {
 }) {}
 
 describe("Scene.sync", () => {
-  it.scoped("should create a scene in OBS when it does not exist", () => {
+  it.effect("should create a scene in OBS when it does not exist", () => {
     const chatInput = Input.declare(BrowserSource, {
       name: "Chat",
       settings: { url: "https://twitch.tv/chat" },
@@ -57,7 +57,7 @@ describe("Scene.sync", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("should not create a scene if it already exists", () => {
+  it.effect("should not create a scene if it already exists", () => {
     const chatInput = Input.declare(BrowserSource, {
       name: "Chat",
     });
@@ -88,7 +88,7 @@ describe("Scene.sync", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("should create inputs via OBS", () => {
+  it.effect("should create inputs via OBS", () => {
     const chatInput = Input.declare(BrowserSource, {
       name: "Chat",
       settings: { url: "https://twitch.tv/chat", width: 1920 },
@@ -118,7 +118,7 @@ describe("Scene.sync", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("should return a SceneRuntime with a name property", () => {
+  it.effect("should return a SceneRuntime with a name property", () => {
     const chatInput = Input.declare(BrowserSource, {
       name: "Chat",
     });
@@ -138,7 +138,7 @@ describe("Scene.sync", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("should provide typed item access via .item(key)", () => {
+  it.effect("should provide typed item access via .item(key)", () => {
     const chatInput = Input.declare(BrowserSource, {
       name: "Chat",
       settings: { url: "https://twitch.tv/chat" },
@@ -161,7 +161,7 @@ describe("Scene.sync", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("should assign scene item IDs from OBS responses", () => {
+  it.effect("should assign scene item IDs from OBS responses", () => {
     const chatInput = Input.declare(BrowserSource, {
       name: "Chat",
     });
@@ -181,7 +181,7 @@ describe("Scene.sync", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("should handle multiple items in a scene", () => {
+  it.effect("should handle multiple items in a scene", () => {
     const chatInput = Input.declare(BrowserSource, {
       name: "Chat",
       settings: { url: "https://twitch.tv/chat" },
@@ -215,7 +215,7 @@ describe("Scene.sync", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("should apply transform when creating new scene items", () => {
+  it.effect("should apply transform when creating new scene items", () => {
     const chatInput = Input.declare(BrowserSource, {
       name: "Chat",
     });
@@ -245,7 +245,7 @@ describe("Scene.sync", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped(
+  it.effect(
     "should not duplicate inputs already registered in Sceneify",
     () => {
       const chatInput = Input.declare(BrowserSource, {
@@ -295,7 +295,7 @@ describe("Scene.sync", () => {
     }
   );
 
-  it.scoped("should remove stale items not in the declaration", () => {
+  it.effect("should remove stale items not in the declaration", () => {
     const chatInput = Input.declare(BrowserSource, {
       name: "Chat",
     });
@@ -343,7 +343,7 @@ describe("Scene.sync", () => {
   });
 
   describe("filter lifecycle", () => {
-    it.scoped("should create filters on inputs during scene creation", () => {
+    it.effect("should create filters on inputs during scene creation", () => {
       const chatInput = Input.declare(BrowserSource, {
         name: "Chat",
         settings: { url: "https://twitch.tv/chat" },
@@ -381,7 +381,7 @@ describe("Scene.sync", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped("should set filter enabled state during creation", () => {
+    it.effect("should set filter enabled state during creation", () => {
       const chatInput = Input.declare(BrowserSource, {
         name: "Chat",
         filters: {
@@ -418,7 +418,7 @@ describe("Scene.sync", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped(
+    it.effect(
       "should provide filter access via scene.item().input.filter()",
       () => {
         const chatInput = Input.declare(BrowserSource, {
@@ -453,7 +453,7 @@ describe("Scene.sync", () => {
   });
 
   describe("reconciliation edge cases", () => {
-    it.scoped("should apply settings to already-existing inputs", () => {
+    it.effect("should apply settings to already-existing inputs", () => {
       const chatInput = Input.declare(BrowserSource, {
         name: "Chat",
         settings: { url: "https://twitch.tv/chat", width: 1920 },
@@ -505,7 +505,7 @@ describe("Scene.sync", () => {
       }).pipe(Effect.provide(layer));
     });
 
-    it.scoped(
+    it.effect(
       "should deduplicate inputs across multiple scene creations",
       () => {
         const chatInput = Input.declare(BrowserSource, {
@@ -551,7 +551,7 @@ describe("Scene.sync", () => {
       }
     );
 
-    it.scoped(
+    it.effect(
       "should update existing scene items with new transform/enabled/lock",
       () => {
         const chatInput = Input.declare(BrowserSource, {
@@ -627,7 +627,7 @@ describe("Scene.sync", () => {
   });
 
   describe("dynamic scene operations", () => {
-    it.scoped(
+    it.effect(
       "should dynamically create a new scene item via scene.createItem()",
       () => {
         const chatInput = Input.declare(BrowserSource, {
@@ -660,7 +660,7 @@ describe("Scene.sync", () => {
       }
     );
 
-    it.scoped("should allow removing dynamically created items", () => {
+    it.effect("should allow removing dynamically created items", () => {
       const chatInput = Input.declare(BrowserSource, {
         name: "Chat",
       });
@@ -692,7 +692,7 @@ describe("Scene.sync", () => {
     });
   });
 
-  it.scoped("should expose reconciled scene filters", () => {
+  it.effect("should expose reconciled scene filters", () => {
     const declaration = Scene.declare({
       name: "Main Scene",
       items: {},
@@ -718,7 +718,7 @@ describe("Scene.sync", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("should get and set the scene transition override", () => {
+  it.effect("should get and set the scene transition override", () => {
     const declaration = Scene.declare({ name: "Main Scene", items: {} });
     const { layer, calls, snapshot } = createTestLayer({
       scenes: [

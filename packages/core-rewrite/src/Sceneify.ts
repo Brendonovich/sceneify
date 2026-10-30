@@ -60,13 +60,13 @@ export interface Sceneify {
 /**
  * Sceneify service tag
  */
-export const Sceneify = Context.GenericTag<Sceneify>("@sceneify/Sceneify");
+export const Sceneify = Context.Service<Sceneify>("@sceneify/Sceneify");
 
 /**
  * Create a Sceneify layer
  */
 export const layer: Layer.Layer<Sceneify, never, OBSSocketService> =
-  Layer.scoped(
+  Layer.effect(
     Sceneify,
     Effect.gen(function* () {
       // Create a Ref to hold the map of instantiated inputs

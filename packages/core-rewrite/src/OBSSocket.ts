@@ -134,7 +134,7 @@ export interface OBSSocket {
 /**
  * OBS WebSocket service tag
  */
-export const OBSSocket = Context.GenericTag<OBSSocket>("@sceneify/OBSSocket");
+export const OBSSocket = Context.Service<OBSSocket>("@sceneify/OBSSocket");
 
 /**
  * Create an OBS WebSocket layer from configuration
@@ -142,7 +142,7 @@ export const OBSSocket = Context.GenericTag<OBSSocket>("@sceneify/OBSSocket");
 export const layer = (
   config: OBSSocketConfig
 ): Layer.Layer<OBSSocket, ConnectionError> => {
-  return Layer.scoped(
+  return Layer.effect(
     OBSSocket,
     Effect.gen(function* () {
       const ws = new OBSWebSocket();
@@ -168,17 +168,18 @@ export const layer = (
       // Create the service implementation
       const service: OBSSocket = {
         call: (requestType, requestData) =>
-          Effect.tryPromise({
-            try: () => {
-              console.log(`OBS.call: ${requestType}`);
-              return call(requestType, requestData);
-            },
-            catch: (error) =>
-              new OBSError({
-                message: `OBS request "${requestType}" failed: ${error}`,
-                cause: error,
-              }),
-          }),
+          Effect.logDebug(`OBS.call: ${requestType}`).pipe(
+            Effect.andThen(
+              Effect.tryPromise({
+                try: () => call(requestType, requestData),
+                catch: (error) =>
+                  new OBSError({
+                    message: `OBS request "${requestType}" failed: ${error}`,
+                    cause: error,
+                  }),
+              })
+            )
+          ),
         ws,
       };
 

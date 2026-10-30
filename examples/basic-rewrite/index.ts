@@ -1,7 +1,7 @@
 import {
-  Alignment,
   OBSSocket,
   Scene,
+  SceneItem,
   Sceneify,
   Input,
 } from "@sceneify/core-rewrite";
@@ -58,7 +58,7 @@ const program = Effect.gen(function* () {
       red: {
         source: color,
         transform: {
-          alignment: Alignment.center,
+          alignment: SceneItem.Alignment.center,
           positionX: OBS_WIDTH / 2,
           positionY: OBS_HEIGHT / 2,
         },
@@ -161,7 +161,7 @@ const program = Effect.gen(function* () {
 program.pipe(
   Effect.provide(
     Sceneify.layer.pipe(
-      Layer.provide(OBSSocket.layer({ url: "ws://localhost:4455" }))
+      Layer.provideMerge(OBSSocket.layer({ url: "ws://localhost:4455" }))
     )
   ),
   Effect.runPromise

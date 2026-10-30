@@ -200,7 +200,7 @@ export const declare = <
  */
 export const make = Effect.fnUntraced(function* <
   TType extends InputType<string, any>,
-  TFilters extends Record<string, FilterType>
+  TFilters extends Record<string, FilterType> = {}
 >(
   name: string,
   kind: string,

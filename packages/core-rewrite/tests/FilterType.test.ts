@@ -30,14 +30,14 @@ describe("FilterType", () => {
   it("should expose settings type through FilterTypeSettings helper", () => {
     type CCSettings = FilterTypeSettings<typeof ColorCorrection>;
     expectTypeOf<CCSettings>().toEqualTypeOf<{
-      gamma: number;
-      contrast: number;
-      brightness: number;
+      readonly gamma: number;
+      readonly contrast: number;
+      readonly brightness: number;
     }>();
 
     type GainSettings = FilterTypeSettings<typeof GainFilter>;
     expectTypeOf<GainSettings>().toEqualTypeOf<{
-      db: number;
+      readonly db: number;
     }>();
   });
 });

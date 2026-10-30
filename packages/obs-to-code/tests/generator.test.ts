@@ -164,9 +164,9 @@ describe("CodeGenerator", () => {
         allowInlineDefinitions: false,
       });
 
-      const result = yield* Effect.either(generator.generate(dataWithUnknown));
+      const result = yield* Effect.result(generator.generate(dataWithUnknown));
 
-      expect(result._tag).toBe("Left");
+      expect(result._tag).toBe("Failure");
     })
   );
 

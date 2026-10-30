@@ -39,14 +39,14 @@ describe("Sceneify service", () => {
     }).pipe(Effect.provideService(SceneifyModule.Sceneify, service));
   });
 
-  it.scoped("should start with no registered inputs", () =>
+  it.effect("should start with no registered inputs", () =>
     Effect.gen(function* () {
       const sceneify = yield* SceneifyModule.Sceneify;
       expect(yield* sceneify.hasInput("test")).toBe(false);
     }).pipe(Effect.provide(SceneifyLive))
   );
 
-  it.scoped("should register and retrieve an input", () =>
+  it.effect("should register and retrieve an input", () =>
     Effect.gen(function* () {
       const sceneify = yield* SceneifyModule.Sceneify;
 
@@ -57,7 +57,7 @@ describe("Sceneify service", () => {
     }).pipe(Effect.provide(SceneifyLive))
   );
 
-  it.scoped("should return undefined for unregistered inputs", () =>
+  it.effect("should return undefined for unregistered inputs", () =>
     Effect.gen(function* () {
       const sceneify = yield* SceneifyModule.Sceneify;
       const result = yield* sceneify.getInput("nonexistent");
@@ -65,7 +65,7 @@ describe("Sceneify service", () => {
     }).pipe(Effect.provide(SceneifyLive))
   );
 
-  it.scoped("should report hasInput correctly", () =>
+  it.effect("should report hasInput correctly", () =>
     Effect.gen(function* () {
       const sceneify = yield* SceneifyModule.Sceneify;
 
@@ -78,7 +78,7 @@ describe("Sceneify service", () => {
     }).pipe(Effect.provide(SceneifyLive))
   );
 
-  it.scoped("should clear all registered inputs", () =>
+  it.effect("should clear all registered inputs", () =>
     Effect.gen(function* () {
       const sceneify = yield* SceneifyModule.Sceneify;
 
@@ -94,7 +94,7 @@ describe("Sceneify service", () => {
     }).pipe(Effect.provide(SceneifyLive))
   );
 
-  it.scoped("should overwrite an input with the same name", () =>
+  it.effect("should overwrite an input with the same name", () =>
     Effect.gen(function* () {
       const sceneify = yield* SceneifyModule.Sceneify;
 

@@ -15,7 +15,7 @@ export class ChromaKeyFilter extends FilterType("chroma_key_filter_v2", {
   contrast: Schema.Number,
   gamma: Schema.Number,
   key_color: Schema.Number,
-  key_color_type: Schema.Literal("green", "blue", "magenta", "custom"),
+  key_color_type: Schema.Literals(["green", "blue", "magenta", "custom"]),
   opacity: Schema.Number,
   similarity: Schema.Number,
   smoothness: Schema.Number,
@@ -37,7 +37,7 @@ export class ColorKeyFilter extends FilterType("color_key_filter_v2", {
   contrast: Schema.Number,
   gamma: Schema.Number,
   key_color: Schema.Number,
-  key_color_type: Schema.Literal("green", "blue", "red", "magenta", "custom"),
+  key_color_type: Schema.Literals(["green", "blue", "red", "magenta", "custom"]),
   opacity: Schema.Number,
   similarity: Schema.Number,
   smoothness: Schema.Number,
@@ -66,8 +66,8 @@ export class ExpanderFilter extends FilterType("expander_filter", {
   attack_time: Schema.Number,
   release_time: Schema.Number,
   output_gain: Schema.Number,
-  detector: Schema.Literal("RMS", "peak"),
-  presets: Schema.Literal("expander", "gate"),
+  detector: Schema.Literals(["RMS", "peak"]),
+  presets: Schema.Literals(["expander", "gate"]),
 }) {}
 
 export class GainFilter extends FilterType("gain_filter", {
@@ -76,13 +76,13 @@ export class GainFilter extends FilterType("gain_filter", {
 
 export class ImageMaskBlendFilter extends FilterType("mask_filter_v2", {
   image_path: Schema.String,
-  type: Schema.Literal(
+  type: Schema.Literals([
     "mask_alpha_filter.effect",
     "mask_colour_filter.effect",
     "blend_mul_filter.effect",
     "blend_add_filter.effect",
-    "blend_sub_filter.effect"
-  ),
+    "blend_sub_filter.effect",
+  ]),
 }) {}
 
 export class InvertPolarityFilter extends FilterType(
@@ -113,7 +113,7 @@ export class NoiseGateFilter extends FilterType("noise_gate_filter", {
 export class NoiseSuppressFilter extends FilterType(
   "noise_suppress_filter_v2",
   {
-    method: Schema.Literal("speex", "rnnoise", "nvafx"),
+    method: Schema.Literals(["speex", "rnnoise", "nvafx"]),
   }
 ) {}
 

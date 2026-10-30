@@ -33,8 +33,8 @@ if (!isNodeProcess(processValue)) {
 const process = processValue;
 
 import { Console, Effect, Layer } from "effect";
-import { FileSystem } from "@effect/platform";
-import { NodeFileSystem } from "@effect/platform-node";
+import * as FileSystem from "effect/FileSystem";
+import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import { OBSSocket, type ConnectionError } from "@sceneify/core-rewrite";
 import { generateCode } from "./index.ts";
 

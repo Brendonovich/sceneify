@@ -94,8 +94,8 @@ This tracks the work needed to make `@sceneify/core-rewrite` safe, complete, and
 - [ ] Add connection-state and error reporting.
 - [ ] Decide and document reconnection behavior.
 - [ ] Synchronize registry state after reconnects and relevant OBS events.
-- [ ] Replace unconditional OBS call logging with configurable logging.
-  - `packages/core-rewrite/src/OBSSocket.ts:99`
+- [x] Replace unconditional OBS call logging with configurable logging.
+  - OBS calls are logged with `Effect.logDebug`.
 
 ## P1: Sources Package
 
@@ -141,5 +141,6 @@ This tracks the work needed to make `@sceneify/core-rewrite` safe, complete, and
 
 - [x] Core rewrite typecheck passes.
 - [x] Core rewrite test suite passes: 146 tests across 11 files.
+- [x] All packages run on Effect 4 (`effect@^4.1.0`) and vitest 5.
 - [x] Existing tests cover the reconciliation and created/manual cleanup cases listed above.
 - [x] Core rewrite build produces executable JavaScript.

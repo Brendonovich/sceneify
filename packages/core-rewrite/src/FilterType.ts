@@ -23,7 +23,7 @@ export interface FilterTypeBrand<Settings> {
 export interface FilterType<Kind extends string = string, Settings = any>
   extends FilterTypeBrand<Settings> {
   readonly kind: Kind;
-  readonly schema: Schema.Schema<Settings, unknown, any>;
+  readonly schema: Schema.Codec<Settings, unknown>;
   new (_: never): {};
 }
 

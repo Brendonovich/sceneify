@@ -16,6 +16,6 @@
   "dependencies": {
     "@sceneify/core-rewrite": "workspace:*",
     "@sceneify/sources": "workspace:*",
-    "effect": "^3.19.13"
+    "effect": "^4.1.0"
   }
 }

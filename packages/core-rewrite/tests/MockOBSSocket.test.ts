@@ -192,7 +192,7 @@ describe("MockOBSSocket", () => {
       requestData?: Record<string, unknown>
     ) =>
       Effect.runPromise(
-        Effect.either(
+        Effect.result(
           mock.service.call(
             requestType as any,
             requestData as any
@@ -201,8 +201,8 @@ describe("MockOBSSocket", () => {
       );
 
     expect(await either("CreateScene", { sceneName: "Main" })).toMatchObject({
-      _tag: "Left",
-      left: {
+      _tag: "Failure",
+      failure: {
         _tag: "OBSError",
         message: expect.stringContaining(
           "A source already exists by that scene name."
@@ -214,13 +214,13 @@ describe("MockOBSSocket", () => {
     expect(
       await either("GetInputSettings", { inputName: "Missing" })
     ).toMatchObject({
-      _tag: "Left",
-      left: { _tag: "OBSError", cause: { code: 600 } },
+      _tag: "Failure",
+      failure: { _tag: "OBSError", cause: { code: 600 } },
     });
 
     expect(await either("UnsupportedRequest")).toMatchObject({
-      _tag: "Left",
-      left: { _tag: "OBSError", cause: { code: 204 } },
+      _tag: "Failure",
+      failure: { _tag: "OBSError", cause: { code: 204 } },
     });
   });
 

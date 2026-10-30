@@ -39,7 +39,7 @@ class ImageSource extends InputType("image_source", { file: Schema.String }) {}
 // ─── Filter Types ────────────────────────────────────────────────────────────
 
 class NoiseSuppressFilter extends FilterType("noise_suppress_filter_v2", {
-  method: Schema.Literal("speex", "rnnoise", "nvafx"),
+  method: Schema.Literals(["speex", "rnnoise", "nvafx"]),
 }) {}
 
 class NoiseGateFilter extends FilterType("noise_gate_filter", {

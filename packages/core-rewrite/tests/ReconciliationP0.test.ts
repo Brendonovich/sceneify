@@ -1,7 +1,6 @@
 import { it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { describe, expect } from "vitest";
-import * as Filter from "../src/Filter.js";
 import { FilterType } from "../src/FilterType.js";
 import * as Input from "../src/Input.js";
 import { InputType } from "../src/InputType.js";
@@ -22,7 +21,7 @@ class ColorCorrection extends FilterType("color_filter_v2", {
 }) {}
 
 class CropFilter extends FilterType("crop_filter", {
-  left: Schema.Number,
+  failure: Schema.Number,
 }) {}
 
 const owned = { SCENEIFY: {} };
@@ -37,7 +36,7 @@ const mutationCalls = (calls: ReadonlyArray<{ requestType: string }>) =>
   calls.filter((call) => /^(Create|Set|Remove)/.test(call.requestType));
 
 describe("P0 reconciliation", () => {
-  it.scoped(
+  it.effect(
     "propagates generic CreateInput failures without poisoning the registry or issuing undefined-ID requests",
     () => {
       const input = Input.declare(BrowserSource, { name: "Browser" });
@@ -52,12 +51,12 @@ describe("P0 reconciliation", () => {
       });
 
       return Effect.gen(function* () {
-        const result = yield* Effect.either(Scene.sync(declaration));
+        const result = yield* Effect.result(Scene.sync(declaration));
         const sceneify = yield* Sceneify;
 
         expect(result).toMatchObject({
-          _tag: "Left",
-          left: {
+          _tag: "Failure",
+          failure: {
             _tag: "OBSError",
             message: expect.stringContaining("generic create failure"),
           },
@@ -74,7 +73,7 @@ describe("P0 reconciliation", () => {
     }
   );
 
-  it.scoped("rejects an existing input with the wrong kind", () => {
+  it.effect("rejects an existing input with the wrong kind", () => {
     const declaration = singleItemScene(
       Input.declare(BrowserSource, { name: "Browser" })
     );
@@ -90,10 +89,10 @@ describe("P0 reconciliation", () => {
     });
 
     return Effect.gen(function* () {
-      const result = yield* Effect.either(Scene.sync(declaration));
+      const result = yield* Effect.result(Scene.sync(declaration));
       expect(result).toMatchObject({
-        _tag: "Left",
-        left: {
+        _tag: "Failure",
+        failure: {
           _tag: "NameConflictError",
           name: "Browser",
           expectedKind: "browser_source",
@@ -103,7 +102,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("rejects an unowned existing input without mutating OBS", () => {
+  it.effect("rejects an unowned existing input without mutating OBS", () => {
     const declaration = singleItemScene(
       Input.declare(BrowserSource, {
         name: "Browser",
@@ -123,17 +122,17 @@ describe("P0 reconciliation", () => {
     const before = snapshot();
 
     return Effect.gen(function* () {
-      const result = yield* Effect.either(Scene.sync(declaration));
+      const result = yield* Effect.result(Scene.sync(declaration));
       expect(result).toMatchObject({
-        _tag: "Left",
-        left: { _tag: "NameConflictError", name: "Browser" },
+        _tag: "Failure",
+        failure: { _tag: "NameConflictError", name: "Browser" },
       });
       expect(snapshot()).toEqual(before);
       expect(mutationCalls(calls)).toEqual([]);
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped(
+  it.effect(
     "preserves manual stale items while removing Sceneify-owned stale items",
     () => {
       const declaration = Scene.declare({ name: "Main", items: {} });
@@ -175,7 +174,7 @@ describe("P0 reconciliation", () => {
     }
   );
 
-  it.scoped("does not adopt an unmarked same-source scene item", () => {
+  it.effect("does not adopt an unmarked same-source scene item", () => {
     const input = Input.declare(BrowserSource, { name: "Browser" });
     const declaration = singleItemScene(input);
     const { layer, snapshot } = createTestLayer({
@@ -202,7 +201,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("reconciles input filters idempotently", () => {
+  it.effect("reconciles input filters idempotently", () => {
     const input = Input.declare(BrowserSource, {
       name: "Browser",
       filters: {
@@ -215,7 +214,7 @@ describe("P0 reconciliation", () => {
         added: {
           type: CropFilter,
           name: "Added",
-          settings: { left: 12 },
+          settings: { failure: 12 },
         },
       },
     });
@@ -252,7 +251,7 @@ describe("P0 reconciliation", () => {
 
       expect(snapshot().inputs[0]?.filters).toMatchObject([
         { name: "Keep", settings: { brightness: 0.75 }, enabled: false },
-        { name: "Added", settings: { left: 12 }, enabled: true },
+        { name: "Added", settings: { failure: 12 }, enabled: true },
       ]);
       expect(
         calls.filter((call) => call.requestType === "CreateSourceFilter")
@@ -268,7 +267,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("reconciles scene filters idempotently", () => {
+  it.effect("reconciles scene filters idempotently", () => {
     const declaration = Scene.declare({
       name: "Main",
       items: {},
@@ -325,7 +324,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("applies scene-item indexes and keeps them stable", () => {
+  it.effect("applies scene-item indexes and keeps them stable", () => {
     const first = Input.declare(BrowserSource, { name: "First" });
     const second = Input.declare(ColorSource, { name: "Second" });
     const declaration = Scene.declare({
@@ -353,7 +352,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("applies declarative indexes to input and scene filters", () => {
+  it.effect("applies declarative indexes to input and scene filters", () => {
     const input = Input.declare(BrowserSource, {
       name: "Browser",
       filters: {
@@ -384,7 +383,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped(
+  it.effect(
     "maps duplicate same-source declarations to distinct stable scene-item IDs",
     () => {
       const source = Input.declare(BrowserSource, { name: "Browser" });
@@ -419,7 +418,7 @@ describe("P0 reconciliation", () => {
     }
   );
 
-  it.scopedLive("serializes concurrent syncs so they create one input", () => {
+  it.live("serializes concurrent syncs so they create one input", () => {
     const declaration = singleItemScene(
       Input.declare(BrowserSource, { name: "Browser" })
     );
@@ -437,7 +436,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped(
+  it.effect(
     "retries a failed sync without duplicating resources created before the failure response",
     () => {
       const declaration = singleItemScene(
@@ -454,14 +453,14 @@ describe("P0 reconciliation", () => {
       });
 
       return Effect.gen(function* () {
-        const failed = yield* Effect.either(Scene.sync(declaration));
+        const failed = yield* Effect.result(Scene.sync(declaration));
         expect(failed).toMatchObject({
-          _tag: "Left",
-          left: { _tag: "OBSError" },
+          _tag: "Failure",
+          failure: { _tag: "OBSError" },
         });
 
-        const retried = yield* Effect.either(Scene.sync(declaration));
-        expect(retried._tag).toBe("Right");
+        const retried = yield* Effect.result(Scene.sync(declaration));
+        expect(retried._tag).toBe("Success");
         expect(snapshot().scenes).toHaveLength(1);
         expect(snapshot().inputs).toHaveLength(1);
         expect(snapshot().scenes[0]?.items).toHaveLength(1);
@@ -472,7 +471,7 @@ describe("P0 reconciliation", () => {
     }
   );
 
-  it.scoped("recovers a scene after its create response is lost", () => {
+  it.effect("recovers a scene after its create response is lost", () => {
     const declaration = Scene.declare({ name: "Main", items: {} });
     const { layer, calls, snapshot } = createTestLayer({
       failures: [
@@ -485,9 +484,9 @@ describe("P0 reconciliation", () => {
     });
 
     return Effect.gen(function* () {
-      expect((yield* Effect.either(Scene.sync(declaration)))._tag).toBe("Left");
-      expect((yield* Effect.either(Scene.sync(declaration)))._tag).toBe(
-        "Right"
+      expect((yield* Effect.result(Scene.sync(declaration)))._tag).toBe("Failure");
+      expect((yield* Effect.result(Scene.sync(declaration)))._tag).toBe(
+        "Success"
       );
       expect(snapshot().scenes).toHaveLength(1);
       expect(snapshot().scenes[0]?.privateSettings).toEqual(owned);
@@ -497,7 +496,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("recovers a filter after its create response is lost", () => {
+  it.effect("recovers a filter after its create response is lost", () => {
     const input = Input.declare(BrowserSource, {
       name: "Browser",
       filters: {
@@ -516,9 +515,9 @@ describe("P0 reconciliation", () => {
     });
 
     return Effect.gen(function* () {
-      expect((yield* Effect.either(Scene.sync(declaration)))._tag).toBe("Left");
-      expect((yield* Effect.either(Scene.sync(declaration)))._tag).toBe(
-        "Right"
+      expect((yield* Effect.result(Scene.sync(declaration)))._tag).toBe("Failure");
+      expect((yield* Effect.result(Scene.sync(declaration)))._tag).toBe(
+        "Success"
       );
       expect(snapshot().inputs[0]?.filters).toHaveLength(1);
       expect(snapshot().scenes[0]?.items).toHaveLength(1);
@@ -528,7 +527,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("recovers a scene item after its create response is lost", () => {
+  it.effect("recovers a scene item after its create response is lost", () => {
     const input = Input.declare(BrowserSource, { name: "Browser" });
     const declaration = singleItemScene(input);
     const { layer, calls, snapshot } = createTestLayer({
@@ -556,9 +555,9 @@ describe("P0 reconciliation", () => {
     });
 
     return Effect.gen(function* () {
-      expect((yield* Effect.either(Scene.sync(declaration)))._tag).toBe("Left");
-      expect((yield* Effect.either(Scene.sync(declaration)))._tag).toBe(
-        "Right"
+      expect((yield* Effect.result(Scene.sync(declaration)))._tag).toBe("Failure");
+      expect((yield* Effect.result(Scene.sync(declaration)))._tag).toBe(
+        "Success"
       );
       expect(snapshot().scenes[0]?.items).toHaveLength(2);
       expect(snapshot().scenes[0]?.items[0]?.privateSettings).toEqual({});
@@ -571,7 +570,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("does not transfer an owned filter key to a manual filter", () => {
+  it.effect("does not transfer an owned filter key to a manual filter", () => {
     const input = Input.declare(BrowserSource, {
       name: "Browser",
       filters: {
@@ -579,7 +578,7 @@ describe("P0 reconciliation", () => {
       },
     });
     const declaration = singleItemScene(input);
-    const { layer, calls, snapshot } = createTestLayer({
+    const { layer, snapshot } = createTestLayer({
       inputs: [
         {
           name: "Browser",
@@ -599,10 +598,10 @@ describe("P0 reconciliation", () => {
     });
 
     return Effect.gen(function* () {
-      const result = yield* Effect.either(Scene.sync(declaration));
+      const result = yield* Effect.result(Scene.sync(declaration));
       expect(result).toMatchObject({
-        _tag: "Left",
-        left: { _tag: "NameConflictError", name: "Browser/Manual" },
+        _tag: "Failure",
+        failure: { _tag: "NameConflictError", name: "Browser/Manual" },
       });
       expect(
         snapshot().inputs[0]?.filters.map((filter) => filter.name)
@@ -610,7 +609,7 @@ describe("P0 reconciliation", () => {
     }).pipe(Effect.provide(layer));
   });
 
-  it.scoped("replaces an owned filter when its name changes", () => {
+  it.effect("replaces an owned filter when its name changes", () => {
     const input = Input.declare(BrowserSource, {
       name: "Browser",
       filters: {
@@ -641,7 +640,7 @@ describe("P0 reconciliation", () => {
     });
 
     return Effect.gen(function* () {
-      expect((yield* Effect.either(Scene.sync(declaration)))._tag).toBe("Left");
+      expect((yield* Effect.result(Scene.sync(declaration)))._tag).toBe("Failure");
       yield* Scene.sync(declaration);
       expect(
         snapshot().inputs[0]?.filters.map((filter) => filter.name)

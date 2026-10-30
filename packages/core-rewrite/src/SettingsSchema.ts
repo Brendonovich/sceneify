@@ -7,9 +7,8 @@ export type SettingsFieldsType<Fields extends SettingsFields> =
 
 export const makeSettingsSchema = <Fields extends SettingsFields>(
   fields: Fields
-): Schema.Schema<SettingsFieldsType<Fields>, unknown, any> =>
-  Schema.Struct(fields) as Schema.Schema<
+): Schema.Codec<SettingsFieldsType<Fields>, unknown> =>
+  Schema.Struct(fields) as unknown as Schema.Codec<
     SettingsFieldsType<Fields>,
-    unknown,
-    any
+    unknown
   >;

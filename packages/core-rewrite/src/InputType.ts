@@ -23,7 +23,7 @@ export interface InputTypeBrand<Settings> {
 export interface InputType<Kind extends string = string, Settings = any>
   extends InputTypeBrand<Settings> {
   readonly kind: Kind;
-  readonly schema: Schema.Schema<Settings, unknown, any>;
+  readonly schema: Schema.Codec<Settings, unknown>;
   new (_: never): {};
 }
 

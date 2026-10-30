@@ -42,16 +42,16 @@ describe("InputType", () => {
   it("should expose settings type through InputTypeSettings helper", () => {
     type BrowserSettings = InputTypeSettings<typeof BrowserSource>;
     expectTypeOf<BrowserSettings>().toEqualTypeOf<{
-      url: string;
-      width: number;
-      height: number;
+      readonly url: string;
+      readonly width: number;
+      readonly height: number;
     }>();
 
     type ColorSettings = InputTypeSettings<typeof ColorSource>;
     expectTypeOf<ColorSettings>().toEqualTypeOf<{
-      color: number;
-      width: number;
-      height: number;
+      readonly color: number;
+      readonly width: number;
+      readonly height: number;
     }>();
   });
 

@@ -24,7 +24,7 @@ export interface OBSService {
   readonly fetchAllData: Effect.Effect<OBSData, OBSError, OBSSocket.OBSSocket>;
 }
 
-export const OBSService = Context.GenericTag<OBSService>(
+export const OBSService = Context.Service<OBSService>(
   "@sceneify/obs-to-code/OBSService"
 );
 
