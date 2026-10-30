@@ -5,17 +5,17 @@
     "moduleDetection": "force",
     "verbatimModuleSyntax": true,
     "declaration": true,
-    "declarationMap": true,
+    "declarationMap": false,
     "sourceMap": true,
+    "rootDir": "src",
     "outDir": "dist",
     "strict": true,
     "noImplicitOverride": true,
     "exactOptionalPropertyTypes": true,
     "noUnusedLocals": true,
-    "downlevelIteration": true,
     "skipLibCheck": true,
-    "incremental": true,
-    "composite": true,
+    "incremental": false,
+    "composite": false,
     "noImplicitReturns": false,
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true,
@@ -28,7 +28,8 @@
       }
     ],
     "allowImportingTsExtensions": true,
-    "emitDeclarationOnly": true
+    "rewriteRelativeImportExtensions": true,
+    "emitDeclarationOnly": false
   },
   "include": ["src"]
 }

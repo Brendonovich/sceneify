@@ -2,3 +2,8 @@ packages:
   - 'packages/*'
   - 'examples/*'
   - 'website'
+allowBuilds:
+  core-js: set this to true or false
+  core-js-pure: set this to true or false
+  esbuild: set this to true or false
+  msgpackr-extract: set this to true or false

@@ -4,9 +4,9 @@ import { Effect, Schema } from "effect";
 import { FilterType } from "../src/FilterType.js";
 import { MockOBSSocket } from "../src/index.js";
 import { createMockOBSSocket } from "./helpers.js";
-import { Filter } from "../src/Filter.js";
+import * as Filter from "../src/Filter.js";
 
-class ColorCorrection extends FilterType("color_filter_v2")({
+class ColorCorrection extends FilterType("color_filter_v2", {
   gamma: Schema.Number,
   contrast: Schema.Number,
   brightness: Schema.Number,
@@ -41,15 +41,20 @@ const createTestFilter = Effect.fn(function* (
 });
 
 describe("Filter", () => {
-  describe("getSettings", () => {
-    it("should get filter settings from OBS", () =>
+  describe("getInfo", () => {
+    it("should get all filter information from OBS", () =>
       Effect.gen(function* () {
         const { filter } = yield* createTestFilter();
 
-        expect(yield* filter.getSettings()).toEqual({
-          gamma: 1.5,
-          contrast: 1.2,
-          brightness: 0.8,
+        expect(yield* filter.getInfo()).toEqual({
+          settings: {
+            gamma: 1.5,
+            contrast: 1.2,
+            brightness: 0.8,
+          },
+          enabled: true,
+          index: 0,
+          kind: "color_filter_v2",
         });
       }));
   });

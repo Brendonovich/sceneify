@@ -30,7 +30,8 @@ export function createMockOBSSocket(options: MockOBSSocketOptions = {}) {
  */
 export function createTestLayer(options: MockOBSSocketOptions = {}) {
   const mock = createMockOBSSocket(options);
-  const testLayer = Layer.merge(mock.layer, SceneifyModule.layer);
+  const sceneifyLayer = SceneifyModule.layer.pipe(Layer.provide(mock.layer));
+  const testLayer = Layer.merge(mock.layer, sceneifyLayer);
   return { ...mock, layer: testLayer };
 }
 

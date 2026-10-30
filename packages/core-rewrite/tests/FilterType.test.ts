@@ -4,13 +4,13 @@ import { FilterType, type FilterTypeSettings } from "../src/FilterType.js";
 import { Schema } from "effect";
 
 describe("FilterType", () => {
-  class ColorCorrection extends FilterType("color_filter_v2")({
+  class ColorCorrection extends FilterType("color_filter_v2", {
     gamma: Schema.Number,
     contrast: Schema.Number,
     brightness: Schema.Number,
   }) {}
 
-  class GainFilter extends FilterType("gain_filter")({ db: Schema.Number }) {}
+  class GainFilter extends FilterType("gain_filter", { db: Schema.Number }) {}
 
   it("should create a FilterType class", () => {
     expect(ColorCorrection).toBeDefined();

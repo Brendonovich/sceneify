@@ -103,6 +103,11 @@ export class TypeRegistry {
     return Array.from(this.usedFilterTypes).sort();
   }
 
+  resetUsedTypes(): void {
+    this.usedInputTypes.clear();
+    this.usedFilterTypes.clear();
+  }
+
   /**
    * Check if an input kind is known.
    */
@@ -140,9 +145,11 @@ export class UnknownKindError extends Error {
     public readonly kindType: "input" | "filter",
     public readonly kind: string
   ) {
-    const message = 
+    const message =
       `Unknown ${kindType} kind "${kind}". ` +
-      `Add it to @sceneify/sources/src/${kindType === "input" ? "Inputs" : "Filters"}.ts ` +
+      `Add it to @sceneify/sources/src/${
+        kindType === "input" ? "Inputs" : "Filters"
+      }.ts ` +
       `or handle it in the generator.`;
     super(message);
     this.name = "UnknownKindError";

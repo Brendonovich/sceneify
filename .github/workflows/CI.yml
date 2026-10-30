@@ -5,40 +5,43 @@ on:
     branches: [main]
     paths:
       - 'packages/**'
+      - 'scripts/package-smoke.mjs'
+      - 'package.json'
+      - '.github/workflows/CI.yml'
     tags:
       - '[0-9]+.[0-9]+.[0-9]+*'
   pull_request:
     branches: [main]
     paths:
       - 'packages/**'
+      - 'scripts/package-smoke.mjs'
+      - 'package.json'
+      - '.github/workflows/CI.yml'
 
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - uses: pnpm/action-setup@v2.0.1
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
-          version: 6.24.2
-      - uses: actions/setup-node@v2
+          version: 11.1.1
+      - uses: actions/setup-node@v4
         with:
-          node-version: '16'
+          node-version: '22'
           cache: 'pnpm'
       - name: Install dependencies
         run: pnpm i --frozen-lockfile
 
-      - name: Build
-        run: pnpm build-all
+      - name: Build and smoke-test packages
+        run: pnpm package:smoke
 
-      - uses: actions/upload-artifact@v2
+      - uses: actions/upload-artifact@v4
         with:
           name: build-artifacts
           path: |
-            packages/*/cjs
-            packages/*/esm
-            packages/*/lib
-            packages/*/dts
+            packages/*/dist
 
   test:
     name: Test
@@ -51,17 +54,20 @@ jobs:
     #     node-version: [12.x, 14.x, 16.x, 17.x]
 
     steps:
-      - uses: actions/checkout@v2
-      - uses: pnpm/action-setup@v2.0.1
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
-          version: 6.24.2
-      - uses: actions/setup-node@v2
+          version: 11.1.1
+      - uses: actions/setup-node@v4
         with:
-          node-version: '16'
+          node-version: '22'
           cache: 'pnpm'
       - name: Install dependencies
         run: pnpm i --frozen-lockfile
-      - run: pnpm test -- --verbose
+      - name: Test core rewrite
+        run: pnpm --filter @sceneify/core-rewrite test -- --run
+      - name: Test code generator
+        run: pnpm --filter @sceneify/obs-to-code test -- --run
 
   publish:
     name: 'Publish to NPM'
@@ -69,19 +75,19 @@ jobs:
     if: github.event_name == 'push' && github.repository == 'brendonovich/sceneify'
     needs: [build, test]
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v2.0.1
+      - uses: pnpm/action-setup@v4
         with:
-          version: 6.24.2
+          version: 11.1.1
 
-      - uses: actions/setup-node@v2
+      - uses: actions/setup-node@v4
         with:
-          node-version: '16'
+          node-version: '22'
           cache: 'pnpm'
 
       - name: Download build
-        uses: actions/download-artifact@v2
+        uses: actions/download-artifact@v4
         with:
           name: build-artifacts
           path: packages
@@ -94,7 +100,7 @@ jobs:
 
       - name: Publish main to npm
         if: github.ref == 'refs/heads/main'
-        run: pnpm publish -r ${TAG} --no-git-checks --filter "@sceneify/*" --access public
+        run: pnpm publish -r ${TAG} --no-git-checks --filter @sceneify/core-rewrite --filter @sceneify/sources --filter @sceneify/obs-to-code --access public
         env:
           TAG: ${{ (github.ref == 'refs/heads/main' && '--tag=main') || '' }}
           NPM_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -105,7 +111,7 @@ jobs:
 
       - name: Publish release to npm
         if: github.ref_type == 'tag'
-        run: pnpm publish -r ${TAG} --no-git-checks --filter "@sceneify/*" --access public
+        run: pnpm publish -r ${TAG} --no-git-checks --filter @sceneify/core-rewrite --filter @sceneify/sources --filter @sceneify/obs-to-code --access public
         env:
           TAG: ${{ (contains(github.ref_name, '-beta.') && '--tag=beta') || ''}}
           NPM_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

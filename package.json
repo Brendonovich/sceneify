@@ -12,6 +12,13 @@
       "website"
     ]
   },
+  "scripts": {
+    "test": "beemo jest",
+    "build:p0": "pnpm --filter @sceneify/core-rewrite build && pnpm --filter @sceneify/sources build && pnpm --filter @sceneify/obs-to-code build",
+    "package:smoke": "node scripts/package-smoke.mjs",
+    "set-package-versions": "node scripts/setPackageVersions.js"
+  },
+  "packageManager": "pnpm@11.1.1",
   "devDependencies": {
     "@beemo/cli": "^2.0.5",
     "@beemo/core": "^2.1.3",

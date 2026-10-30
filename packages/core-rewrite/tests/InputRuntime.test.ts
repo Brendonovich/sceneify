@@ -2,11 +2,11 @@ import { describe, expect } from "vitest";
 import { it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { InputType } from "../src/InputType.js";
-import { Input } from "../src/Input.js";
+import * as Input from "../src/Input.js";
 import { MockOBSSocket } from "../src/index.js";
 import { createMockOBSSocket } from "./helpers.js";
 
-class BrowserSource extends InputType("browser_source")({
+class BrowserSource extends InputType("browser_source", {
   url: Schema.String,
   width: Schema.Number,
   height: Schema.Number,
@@ -186,7 +186,42 @@ describe("Input", () => {
       }));
   });
 
-  describe("setAudioMonitorType", () => {
+  describe("getAudioBalance / setAudioBalance", () => {
+    it("should get and set audio balance", () =>
+      Effect.gen(function* () {
+        const { input, calls, snapshot } = yield* createTestInput({
+          inputs: [
+            { name: "Chat", kind: "browser_source", audioBalance: 0.25 },
+          ],
+        });
+
+        expect(yield* input.getAudioBalance()).toBe(0.25);
+        yield* input.setAudioBalance(0.75);
+
+        expect(calls).toContainEqual({
+          requestType: "SetInputAudioBalance",
+          requestData: { inputName: "Chat", inputAudioBalance: 0.75 },
+        });
+        expect(snapshot().inputs[0]?.audioBalance).toBe(0.75);
+      }));
+  });
+
+  describe("getAudioMonitorType / setAudioMonitorType", () => {
+    it("should get the OBS monitor type", () =>
+      Effect.gen(function* () {
+        const { input } = yield* createTestInput({
+          inputs: [
+            {
+              name: "Chat",
+              kind: "browser_source",
+              audioMonitorType: "OBS_MONITORING_TYPE_MONITOR_ONLY",
+            },
+          ],
+        });
+
+        expect(yield* input.getAudioMonitorType()).toBe("monitorOnly");
+      }));
+
     it("should set monitor type to none", () =>
       Effect.gen(function* () {
         const { input, calls, snapshot } = yield* createTestInput({
@@ -247,6 +282,56 @@ describe("Input", () => {
         expect(snapshot().inputs[0]?.audioMonitorType).toBe(
           "OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT"
         );
+      }));
+  });
+
+  describe("getAudioTracks / setAudioTracks", () => {
+    it("should get and set audio tracks", () =>
+      Effect.gen(function* () {
+        const { input, calls, snapshot } = yield* createTestInput({
+          inputs: [
+            {
+              name: "Chat",
+              kind: "browser_source",
+              audioTracks: { "1": true, "2": false },
+            },
+          ],
+        });
+
+        expect(yield* input.getAudioTracks()).toEqual({
+          "1": true,
+          "2": false,
+        });
+        yield* input.setAudioTracks({ "1": false, "2": true });
+
+        expect(calls).toContainEqual({
+          requestType: "SetInputAudioTracks",
+          requestData: {
+            inputName: "Chat",
+            inputAudioTracks: { "1": false, "2": true },
+          },
+        });
+        expect(snapshot().inputs[0]?.audioTracks).toEqual({
+          "1": false,
+          "2": true,
+        });
+      }));
+  });
+
+  describe("pressPropertyButton", () => {
+    it("should press an input property button", () =>
+      Effect.gen(function* () {
+        const { input, calls } = yield* createTestInput();
+
+        yield* input.pressPropertyButton("refreshnocache");
+
+        expect(calls).toContainEqual({
+          requestType: "PressInputPropertiesButton",
+          requestData: {
+            inputName: "Chat",
+            propertyName: "refreshnocache",
+          },
+        });
       }));
   });
 

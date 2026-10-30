@@ -3,26 +3,26 @@ import { it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { InputType } from "../src/InputType.js";
 import { FilterType } from "../src/FilterType.js";
-import { Input } from "../src/Input.js";
-import { Scene } from "../src/Scene.js";
+import * as Input from "../src/Input.js";
+import * as Scene from "../src/Scene.js";
 import { Sceneify } from "../src/Sceneify.js";
 import { createTestLayer } from "./helpers.js";
 
 // Test InputTypes
-class BrowserSource extends InputType("browser_source")({
+class BrowserSource extends InputType("browser_source", {
   url: Schema.String,
   width: Schema.Number,
   height: Schema.Number,
 }) {}
 
-class ColorSource extends InputType("color_source_v3")({
+class ColorSource extends InputType("color_source_v3", {
   color: Schema.Number,
   width: Schema.Number,
   height: Schema.Number,
 }) {}
 
 // Test FilterTypes
-class ColorCorrection extends FilterType("color_filter_v2")({
+class ColorCorrection extends FilterType("color_filter_v2", {
   gamma: Schema.Number,
   contrast: Schema.Number,
   brightness: Schema.Number,
@@ -73,7 +73,7 @@ describe("Scene.sync", () => {
       scenes: [
         {
           name: "Main Scene",
-          privateSettings: { SCENEIFY: { init: "created" } },
+          privateSettings: { SCENEIFY: {} },
         },
       ],
     });
@@ -264,18 +264,18 @@ describe("Scene.sync", () => {
           {
             name: "Chat",
             kind: "browser_source",
-            privateSettings: { SCENEIFY: { init: "created" } },
+            privateSettings: { SCENEIFY: {} },
           },
         ],
         scenes: [
           {
             name: "Main Scene",
-            privateSettings: { SCENEIFY: { init: "created" } },
+            privateSettings: { SCENEIFY: {} },
             items: [
               {
                 id: 10,
                 sourceName: "Chat",
-                privateSettings: { SCENEIFY: { init: "created" } },
+                privateSettings: { SCENEIFY: { key: "chat" } },
               },
             ],
           },
@@ -312,18 +312,18 @@ describe("Scene.sync", () => {
         {
           name: "Old Stale Input",
           kind: "browser_source",
-          privateSettings: { SCENEIFY: { init: "created" } },
+          privateSettings: { SCENEIFY: {} },
         },
       ],
       scenes: [
         {
           name: "Main Scene",
-          privateSettings: { SCENEIFY: { init: "created" } },
+          privateSettings: { SCENEIFY: {} },
           items: [
             {
               id: 99,
               sourceName: "Old Stale Input",
-              privateSettings: { SCENEIFY: { init: "created" } },
+              privateSettings: { SCENEIFY: { key: "old" } },
             },
           ],
         },
@@ -471,18 +471,18 @@ describe("Scene.sync", () => {
           {
             name: "Chat",
             kind: "browser_source",
-            privateSettings: { SCENEIFY: { init: "created" } },
+            privateSettings: { SCENEIFY: {} },
           },
         ],
         scenes: [
           {
             name: "Main Scene",
-            privateSettings: { SCENEIFY: { init: "created" } },
+            privateSettings: { SCENEIFY: {} },
             items: [
               {
                 id: 10,
                 sourceName: "Chat",
-                privateSettings: { SCENEIFY: { init: "created" } },
+                privateSettings: { SCENEIFY: { key: "chat" } },
               },
             ],
           },
@@ -575,18 +575,18 @@ describe("Scene.sync", () => {
             {
               name: "Chat",
               kind: "browser_source",
-              privateSettings: { SCENEIFY: { init: "created" } },
+              privateSettings: { SCENEIFY: {} },
             },
           ],
           scenes: [
             {
               name: "Main Scene",
-              privateSettings: { SCENEIFY: { init: "created" } },
+              privateSettings: { SCENEIFY: {} },
               items: [
                 {
                   id: 10,
                   sourceName: "Chat",
-                  privateSettings: { SCENEIFY: { init: "created" } },
+                  privateSettings: { SCENEIFY: { key: "chat" } },
                 },
               ],
             },
@@ -690,5 +690,71 @@ describe("Scene.sync", () => {
         expect(removeCall).toBeDefined();
       }).pipe(Effect.provide(layer));
     });
+  });
+
+  it.scoped("should expose reconciled scene filters", () => {
+    const declaration = Scene.declare({
+      name: "Main Scene",
+      items: {},
+      filters: {
+        color: {
+          type: ColorCorrection,
+          name: "Color",
+          settings: { gamma: 1.5 },
+        },
+      },
+    });
+    const { layer } = createTestLayer();
+
+    return Effect.gen(function* () {
+      const scene = yield* Scene.sync(declaration);
+
+      expect(yield* scene.filter("color").getInfo()).toMatchObject({
+        settings: { gamma: 1.5 },
+        enabled: true,
+        index: 0,
+        kind: "color_filter_v2",
+      });
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.scoped("should get and set the scene transition override", () => {
+    const declaration = Scene.declare({ name: "Main Scene", items: {} });
+    const { layer, calls, snapshot } = createTestLayer({
+      scenes: [
+        {
+          name: "Main Scene",
+          privateSettings: { SCENEIFY: {} },
+          transitionName: "Fade",
+          transitionDuration: 300,
+        },
+      ],
+    });
+
+    return Effect.gen(function* () {
+      const scene = yield* Scene.sync(declaration);
+
+      expect(yield* scene.getTransitionOverride()).toEqual({
+        transitionName: "Fade",
+        transitionDuration: 300,
+      });
+      yield* scene.setTransitionOverride({
+        transitionName: null,
+        transitionDuration: 500,
+      });
+
+      expect(calls).toContainEqual({
+        requestType: "SetSceneSceneTransitionOverride",
+        requestData: {
+          sceneName: "Main Scene",
+          transitionName: null,
+          transitionDuration: 500,
+        },
+      });
+      expect(snapshot().scenes[0]).toMatchObject({
+        transitionName: null,
+        transitionDuration: 500,
+      });
+    }).pipe(Effect.provide(layer));
   });
 });

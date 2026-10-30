@@ -9,7 +9,7 @@
  * 5. Manipulate runtime objects
  */
 
-import { Effect, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import {
   InputType,
   FilterType,
@@ -21,22 +21,22 @@ import {
 
 // ─── 1. Define Input Types ──────────────────────────────────────────────────
 
-class BrowserSource extends InputType("browser_source")({
+class BrowserSource extends InputType("browser_source", {
   url: Schema.String,
   width: Schema.Number,
   height: Schema.Number,
   css: Schema.String,
 }) {}
 
-class ColorSource extends InputType("color_source_v3")({
+class ColorSource extends InputType("color_source_v3", {
   color: Schema.Number,
   width: Schema.Number,
   height: Schema.Number,
 }) {}
 
-class ImageSource extends InputType("image_source")({ file: Schema.String }) {}
+class ImageSource extends InputType("image_source", { file: Schema.String }) {}
 
-class MediaSource extends InputType("ffmpeg_source")({
+class MediaSource extends InputType("ffmpeg_source", {
   local_file: Schema.String,
   looping: Schema.Boolean,
   hw_decode: Schema.Boolean,
@@ -44,7 +44,7 @@ class MediaSource extends InputType("ffmpeg_source")({
 
 // ─── 2. Define Filter Types ─────────────────────────────────────────────────
 
-class ColorCorrectionFilter extends FilterType("color_filter_v2")({
+class ColorCorrectionFilter extends FilterType("color_filter_v2", {
   gamma: Schema.Number,
   contrast: Schema.Number,
   brightness: Schema.Number,
@@ -53,7 +53,7 @@ class ColorCorrectionFilter extends FilterType("color_filter_v2")({
   opacity: Schema.Number,
 }) {}
 
-class ChromaKeyFilter extends FilterType("chroma_key_filter_v2")({
+class ChromaKeyFilter extends FilterType("chroma_key_filter_v2", {
   similarity: Schema.Number,
   smoothness: Schema.Number,
   key_color_type: Schema.String,
@@ -238,10 +238,8 @@ const program = Effect.gen(function* () {
 const OBSLive = OBSSocket.layer({
   url: "ws://localhost:4455",
 });
+const SceneifyLive = Sceneify.layer.pipe(Layer.provide(OBSLive));
 
-const runnable = program.pipe(
-  Effect.provide(OBSLive),
-  Effect.provide(Sceneify.layer)
-);
+const runnable = program.pipe(Effect.provide(SceneifyLive));
 
 Effect.runPromise(runnable);

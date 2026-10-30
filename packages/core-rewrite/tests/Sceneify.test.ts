@@ -1,11 +1,44 @@
 import { describe, expect } from "vitest";
 import { it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
+import { MockOBSSocket } from "../src/index.js";
+import * as Scene from "../src/Scene.js";
 import * as SceneifyModule from "../src/Sceneify.js";
 
-const SceneifyLive = SceneifyModule.layer;
+const mock = MockOBSSocket.make();
+const SceneifyLive = SceneifyModule.layer.pipe(Layer.provide(mock.layer));
 
 describe("Sceneify service", () => {
+  it("delegates Scene.sync to the Sceneify service", () => {
+    const declaration = Scene.declare({ name: "Main", items: {} });
+    const runtime = {
+      name: "Main",
+      item: () => undefined as never,
+      filter: () => undefined as never,
+      createItem: () => Effect.die("unused"),
+      getTransitionOverride: () => Effect.die("unused"),
+      setTransitionOverride: () => Effect.die("unused"),
+      makeProgramScene: Effect.void,
+      makePreviewScene: Effect.void,
+    };
+    let received: unknown;
+    const service: SceneifyModule.Sceneify = {
+      getInput: () => Effect.succeed(undefined),
+      registerInput: () => Effect.void,
+      hasInput: () => Effect.succeed(false),
+      clear: () => Effect.void,
+      sync: ((value: unknown) => {
+        received = value;
+        return Effect.succeed(runtime);
+      }) as SceneifyModule.Sceneify["sync"],
+    };
+
+    return Effect.gen(function* () {
+      expect(yield* Scene.sync(declaration)).toBe(runtime);
+      expect(received).toBe(declaration);
+    }).pipe(Effect.provideService(SceneifyModule.Sceneify, service));
+  });
+
   it.scoped("should start with no registered inputs", () =>
     Effect.gen(function* () {
       const sceneify = yield* SceneifyModule.Sceneify;

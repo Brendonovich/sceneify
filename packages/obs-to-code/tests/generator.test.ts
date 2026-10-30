@@ -32,6 +32,7 @@ describe("CodeGenerator", () => {
     scenes: [
       {
         name: "Main Scene",
+        filters: [],
         items: [
           {
             sceneItemId: 1,
@@ -59,6 +60,15 @@ describe("CodeGenerator", () => {
               scaleY: 0.5,
             },
           },
+          {
+            sceneItemId: 3,
+            sourceName: "Chat Browser",
+            sourceKind: "browser_source",
+            sceneItemEnabled: false,
+            sceneItemLocked: true,
+            sceneItemIndex: 2,
+            transform: {},
+          },
         ],
       },
     ],
@@ -70,11 +80,13 @@ describe("CodeGenerator", () => {
       const generator = new CodeGenerator(registry);
       const code = yield* generator.generate(mockData);
 
+      expect(code).not.toContain(".link(");
+      expect(code).not.toContain("sceneItemId");
       expect(code).toMatchSnapshot();
     })
   );
 
-  it.effect("should handle filters", () => {
+  it.effect("should handle input and scene filters with unique keys", () => {
     const dataWithFilters: OBSData = {
       inputs: [
         {
@@ -87,11 +99,40 @@ describe("CodeGenerator", () => {
               kind: "color_filter_v2",
               settings: { brightness: 1.1, contrast: 1.2 },
               enabled: true,
+              index: 0,
+            },
+            {
+              name: "Color-Correction",
+              kind: "color_filter_v2",
+              settings: {},
+              enabled: false,
+              index: 1,
             },
           ],
         },
       ],
-      scenes: [],
+      scenes: [
+        {
+          name: "Filtered Scene",
+          filters: [
+            {
+              name: "Audio Gain",
+              kind: "gain_filter",
+              settings: { db: 3 },
+              enabled: true,
+              index: 0,
+            },
+            {
+              name: "Audio-Gain",
+              kind: "gain_filter",
+              settings: { db: -2 },
+              enabled: true,
+              index: 1,
+            },
+          ],
+          items: [],
+        },
+      ],
     };
 
     return Effect.gen(function* () {
@@ -99,6 +140,7 @@ describe("CodeGenerator", () => {
       const generator = new CodeGenerator(registry);
       const code = yield* generator.generate(dataWithFilters);
 
+      expect(code).not.toContain("Filter.link");
       expect(code).toMatchSnapshot();
     });
   });
@@ -138,7 +180,15 @@ describe("CodeGenerator", () => {
               name: "Unknown Input",
               kind: "custom_unknown_kind",
               settings: { custom_prop: "value" },
-              filters: [],
+              filters: [
+                {
+                  name: "Unknown Filter",
+                  kind: "custom_unknown_filter",
+                  settings: { strength: 0.5 },
+                  enabled: true,
+                  index: 0,
+                },
+              ],
             },
           ],
           scenes: [],
@@ -152,6 +202,35 @@ describe("CodeGenerator", () => {
 
         expect(code).toMatchSnapshot();
       })
+  );
+
+  it.effect("should reset state between generations", () =>
+    Effect.gen(function* () {
+      const registry = new TypeRegistry();
+      const generator = new CodeGenerator(registry);
+
+      yield* generator.generate({
+        inputs: [
+          ...mockData.inputs,
+          {
+            name: "Unknown Input",
+            kind: "custom_unknown_kind",
+            settings: {},
+            filters: [],
+          },
+        ],
+        scenes: mockData.scenes,
+      });
+      const code = yield* generator.generate({
+        inputs: [mockData.inputs[0]],
+        scenes: [],
+      });
+
+      expect(code).toContain("const chatBrowser = Input.declare");
+      expect(code).not.toContain("ColorSource");
+      expect(code).not.toContain("CustomUnknownKindInput");
+      expect(code).not.toContain("chatBrowser1");
+    })
   );
 });
 

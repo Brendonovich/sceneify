@@ -18,7 +18,7 @@ export interface InputTypeBrand<Settings> {
 
 /**
  * A class constructor that carries an OBS kind and settings schema.
- * This is what `InputType(kind)(fields)` returns.
+ * This is what `InputType(kind, fields)` returns.
  */
 export interface InputType<Kind extends string = string, Settings = any>
   extends InputTypeBrand<Settings> {
@@ -32,7 +32,7 @@ export interface InputType<Kind extends string = string, Settings = any>
  *
  * Usage:
  * ```ts
- * class BrowserSource extends InputType("browser_source")({
+ * class BrowserSource extends InputType("browser_source", {
  *   url: Schema.String,
  *   width: Schema.Number,
  * }) {}
@@ -41,18 +41,21 @@ export interface InputType<Kind extends string = string, Settings = any>
  * type Settings = InputTypeSettings<typeof BrowserSource>; // { url: string; width: number; }
  * ```
  */
-export const InputType: <const Kind extends string>(
-  kind: Kind
-) => <Fields extends SettingsFields>(
+export const InputType = <
+  const Kind extends string,
+  Fields extends SettingsFields
+>(
+  kind: Kind,
   fields: Fields
-) => InputType<Kind, SettingsFieldsType<Fields>> = (kind) => (fields) => {
+): InputType<Kind, SettingsFieldsType<Fields>> => {
   const schema = makeSettingsSchema(fields);
   const cls = class {
     static readonly kind = kind;
     static readonly schema = schema;
+    declare static readonly [InputTypeSettingsBrand]: SettingsFieldsType<Fields>;
   };
 
-  return cls as any;
+  return cls;
 };
 
 /**

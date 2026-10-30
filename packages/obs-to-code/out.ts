@@ -19,13 +19,13 @@ import {
 
 // ─── Inline Type Definitions ────────────────────────────────────────────────
 
-class ShaderFilterFilter extends FilterType("shader_filter")({
+class ShaderFilterFilter extends FilterType("shader_filter", {
   corner_radius: Schema.Number,
   from_file: Schema.Boolean,
   override_entire_effect: Schema.Boolean,
   shader_file_name: Schema.String,
 }) {}
-class ObsCompositeBlurFilter extends FilterType("obs_composite_blur")({
+class ObsCompositeBlurFilter extends FilterType("obs_composite_blur", {
   blur_algorithm: Schema.Number,
   blur_type: Schema.Number,
   kawase_passes: Schema.Number,
@@ -61,6 +61,7 @@ const webcam = Input.declare(VideoCaptureSource, {
         shader_file_name:
           "/Users/brendonovich/Library/Application Support/obs-studio/plugins/obs-shaderfilter.plugin/Contents/Resources/examples/zoom.shader",
       },
+      index: 0,
     },
   },
 });
@@ -86,6 +87,7 @@ const display = Input.declare(MacOSScreenCapture, {
         radius: 55.4,
       },
       enabled: false,
+      index: 0,
     },
     userDefinedShader: {
       type: ShaderFilterFilter,
@@ -97,6 +99,7 @@ const display = Input.declare(MacOSScreenCapture, {
         shader_file_name:
           "/Users/brendonovich/Library/Application Support/obs-studio/plugins/obs-shaderfilter.plugin/Contents/Resources/examples/rounded_rect.shader",
       },
+      index: 1,
     },
   },
 });
@@ -129,6 +132,7 @@ const chat = Input.declare(BrowserSource, {
         shader_file_name:
           "/Users/brendonovich/Library/Application Support/obs-studio/plugins/obs-shaderfilter.plugin/Contents/Resources/examples/rounded_rect.shader",
       },
+      index: 0,
     },
   },
 });
@@ -159,6 +163,7 @@ const micAudio = Input.declare(CoreAudioInputCapture, {
         db: 3.7,
       },
       enabled: false,
+      index: 0,
     },
     noiseSuppression: {
       type: NoiseSuppressFilter,
@@ -166,6 +171,7 @@ const micAudio = Input.declare(CoreAudioInputCapture, {
       settings: {
         method: "rnnoise",
       },
+      index: 1,
     },
     noiseGate: {
       type: NoiseGateFilter,
@@ -176,6 +182,7 @@ const micAudio = Input.declare(CoreAudioInputCapture, {
         open_threshold: -45,
       },
       enabled: false,
+      index: 2,
     },
   },
 });

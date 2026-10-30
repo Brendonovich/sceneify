@@ -18,7 +18,7 @@ export interface FilterTypeBrand<Settings> {
 
 /**
  * A class constructor that carries an OBS kind and settings schema.
- * This is what `FilterType(kind)(fields)` returns.
+ * This is what `FilterType(kind, fields)` returns.
  */
 export interface FilterType<Kind extends string = string, Settings = any>
   extends FilterTypeBrand<Settings> {
@@ -32,7 +32,7 @@ export interface FilterType<Kind extends string = string, Settings = any>
  *
  * Usage:
  * ```ts
- * class ColorCorrection extends FilterType("color_filter_v2")({
+ * class ColorCorrection extends FilterType("color_filter_v2", {
  *   gamma: Schema.Number,
  *   contrast: Schema.Number,
  * }) {}
@@ -41,18 +41,21 @@ export interface FilterType<Kind extends string = string, Settings = any>
  * type Settings = FilterTypeSettings<typeof ColorCorrection>; // { gamma: number; contrast: number; }
  * ```
  */
-export const FilterType: <const Kind extends string>(
-  kind: Kind
-) => <Fields extends SettingsFields>(
+export const FilterType = <
+  const Kind extends string,
+  Fields extends SettingsFields
+>(
+  kind: Kind,
   fields: Fields
-) => FilterType<Kind, SettingsFieldsType<Fields>> = (kind) => (fields) => {
+): FilterType<Kind, SettingsFieldsType<Fields>> => {
   const schema = makeSettingsSchema(fields);
   const cls = class {
     static readonly kind = kind;
     static readonly schema = schema;
+    declare static readonly [FilterTypeSettingsBrand]: SettingsFieldsType<Fields>;
   };
 
-  return cls as any;
+  return cls;
 };
 
 /**

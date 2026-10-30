@@ -7,12 +7,12 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
+    "rootDir": "src",
     "outDir": "dist",
     "strict": true,
     "noImplicitOverride": true,
     "exactOptionalPropertyTypes": true,
     "noUnusedLocals": true,
-    "downlevelIteration": true,
     "skipLibCheck": true,
     "incremental": true,
     "composite": true,
@@ -28,7 +28,8 @@
       }
     ],
     "allowImportingTsExtensions": true,
-    "emitDeclarationOnly": true
+    "rewriteRelativeImportExtensions": true,
+    "emitDeclarationOnly": false
   },
   "include": ["src"]
 }

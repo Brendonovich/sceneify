@@ -29,4 +29,13 @@ This library is not well tested and is still under heavy development. Feel free 
 
 - Persistence across code reloads, so scenes and items aren't deleted and recreated each time you run your code
 - `Scene`, `Source` and `SceneItem` are designed to be overridden, allowing for complex layouts to be abstracted into subclasses
-- Easy integration into existing layouts with `Scene.link()`, allowing for incremental migration to Sceneify without handing over your entire layout to your code.
+
+## Creation And Cleanup
+
+Sceneify records `created` metadata in OBS private settings for resources it creates.
+
+- `declare` creates missing resources and rejects existing manually created resources.
+- Scene items are tracked individually by declaration key. Manual items that reference a Sceneify-created input are not treated as created by Sceneify.
+- Removing a created filter or scene item from a declaration removes it from OBS on the next sync.
+- Manually created resources, which have no Sceneify `created` metadata, are never removed as stale state.
+- Input and filter settings, enabled state, transforms, locks, and explicit indexes are reapplied on every sync.

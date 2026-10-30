@@ -1,7 +1,13 @@
 import { Effect, Layer } from "effect";
 import type OBSWebSocket from "obs-websocket-js";
 import { OBSError } from "./errors.ts";
-import { OBSSocket } from "./OBSSocket.ts";
+import {
+  OBSSocket,
+  type RequestTypes,
+  type ResponseTypes,
+  type SceneifySceneItemPrivateSettings,
+  type SceneifySourcePrivateSettings,
+} from "./OBSSocket.ts";
 
 export type Settings = Readonly<Record<string, any>>;
 
@@ -21,12 +27,14 @@ export interface InputSeed {
   readonly name: string;
   readonly kind: string;
   readonly settings?: Settings;
-  readonly privateSettings?: Settings;
+  readonly privateSettings?: SceneifySourcePrivateSettings;
   readonly filters?: ReadonlyArray<FilterSeed>;
   readonly muted?: boolean;
   readonly volumeMul?: number;
+  readonly audioBalance?: number;
   readonly audioSyncOffset?: number;
   readonly audioMonitorType?: string;
+  readonly audioTracks?: Readonly<Record<string, boolean>>;
   readonly propertyLists?: Readonly<
     Record<
       string,
@@ -45,14 +53,17 @@ export interface SceneItemSeed {
   readonly enabled?: boolean;
   readonly locked?: boolean;
   readonly transform?: Settings;
-  readonly privateSettings?: Settings;
+  readonly blendMode?: string;
+  readonly privateSettings?: SceneifySceneItemPrivateSettings;
 }
 
 export interface SceneSeed {
   readonly name: string;
-  readonly privateSettings?: Settings;
+  readonly privateSettings?: SceneifySourcePrivateSettings;
   readonly filters?: ReadonlyArray<FilterSeed>;
   readonly items?: ReadonlyArray<SceneItemSeed>;
+  readonly transitionName?: string | null;
+  readonly transitionDuration?: number | null;
 }
 
 export interface Options {
@@ -60,6 +71,16 @@ export interface Options {
   readonly inputs?: ReadonlyArray<InputSeed>;
   readonly currentProgramSceneName?: string;
   readonly currentPreviewSceneName?: string | null;
+  readonly failures?: ReadonlyArray<FailureSeed>;
+  readonly requestDelayMs?: number;
+}
+
+export interface FailureSeed {
+  readonly requestType: string;
+  readonly occurrence?: number;
+  readonly phase?: "before" | "after";
+  readonly code?: number;
+  readonly message: string;
 }
 
 export interface FilterSnapshot {
@@ -75,12 +96,14 @@ export interface InputSnapshot {
   readonly uuid: string;
   readonly kind: string;
   readonly settings: Settings;
-  readonly privateSettings: Settings;
+  readonly privateSettings: SceneifySourcePrivateSettings;
   readonly filters: ReadonlyArray<FilterSnapshot>;
   readonly muted: boolean;
   readonly volumeMul: number;
+  readonly audioBalance: number;
   readonly audioSyncOffset: number;
   readonly audioMonitorType: string;
+  readonly audioTracks: Readonly<Record<string, boolean>>;
   readonly propertyLists: NonNullable<InputSeed["propertyLists"]>;
 }
 
@@ -90,16 +113,19 @@ export interface SceneItemSnapshot {
   readonly enabled: boolean;
   readonly locked: boolean;
   readonly transform: Settings;
-  readonly privateSettings: Settings;
+  readonly blendMode: string;
+  readonly privateSettings: SceneifySceneItemPrivateSettings;
   readonly index: number;
 }
 
 export interface SceneSnapshot {
   readonly name: string;
   readonly uuid: string;
-  readonly privateSettings: Settings;
+  readonly privateSettings: SceneifySourcePrivateSettings;
   readonly filters: ReadonlyArray<FilterSnapshot>;
   readonly items: ReadonlyArray<SceneItemSnapshot>;
+  readonly transitionName: string | null;
+  readonly transitionDuration: number | null;
 }
 
 export interface Snapshot {
@@ -131,7 +157,7 @@ const deepFreeze = <T>(value: T, seen = new WeakSet<object>()): T => {
   }
   seen.add(value);
   for (const key of Reflect.ownKeys(value)) {
-    deepFreeze((value as Record<PropertyKey, unknown>)[key], seen);
+    deepFreeze(Reflect.get(value, key), seen);
   }
   return Object.freeze(value);
 };
@@ -290,12 +316,15 @@ const updateSource = (
   name: string,
   update: (
     source: InputSnapshot | SceneSnapshot
-  ) => InputSnapshot | SceneSnapshot
+  ) => Pick<InputSnapshot, "privateSettings" | "filters">
 ): State => {
   if (findInput(state, name)) {
-    return updateInput(state, name, (value) => update(value) as InputSnapshot);
+    return updateInput(state, name, (value) => ({
+      ...value,
+      ...update(value),
+    }));
   }
-  return updateScene(state, name, (value) => update(value) as SceneSnapshot);
+  return updateScene(state, name, (value) => ({ ...value, ...update(value) }));
 };
 
 const updateSceneItem = (
@@ -347,6 +376,16 @@ const reduceRequest = (
   data: Record<string, any> = {}
 ): Reduction => {
   switch (requestType) {
+    case "GetInputList":
+      return unchanged(state, {
+        inputs: state.inputs.map((value) => ({
+          inputKind: value.kind,
+          inputName: value.name,
+          inputUuid: value.uuid,
+          unversionedInputKind: value.kind,
+        })),
+      });
+
     case "GetSceneList":
       return unchanged(state, {
         currentPreviewSceneName: state.currentPreviewSceneName,
@@ -380,6 +419,8 @@ const reduceRequest = (
         privateSettings: {},
         filters: [],
         items: [],
+        transitionName: null,
+        transitionDuration: null,
       };
       return changed(
         {
@@ -421,7 +462,7 @@ const reduceRequest = (
           return {
             inputKind: input?.kind ?? null,
             isGroup: null,
-            sceneItemBlendMode: "OBS_BLEND_NORMAL",
+            sceneItemBlendMode: item.blendMode,
             sceneItemEnabled: item.enabled,
             sceneItemId: item.id,
             sceneItemIndex: item.index,
@@ -457,8 +498,10 @@ const reduceRequest = (
         filters: [],
         muted: false,
         volumeMul: 1,
+        audioBalance: 0.5,
         audioSyncOffset: 0,
         audioMonitorType: "OBS_MONITORING_TYPE_NONE",
+        audioTracks: {},
         propertyLists: {},
       };
       const item: SceneItemSnapshot = {
@@ -467,6 +510,7 @@ const reduceRequest = (
         enabled: data.sceneItemEnabled ?? true,
         locked: false,
         transform: defaultTransform(created),
+        blendMode: "OBS_BLEND_NORMAL",
         privateSettings: {},
         index: requireScene(state, data.sceneName).items.length,
       };
@@ -513,6 +557,7 @@ const reduceRequest = (
         enabled: data.sceneItemEnabled ?? true,
         locked: false,
         transform: defaultTransform(findInput(state, data.sourceName)),
+        blendMode: "OBS_BLEND_NORMAL",
         privateSettings: {},
         index: target.items.length,
       };
@@ -540,6 +585,29 @@ const reduceRequest = (
       );
     }
 
+    case "DuplicateSceneItem": {
+      const item = requireSceneItem(state, data.sceneName, data.sceneItemId);
+      const destinationSceneName = data.destinationSceneName ?? data.sceneName;
+      const destination = requireScene(state, destinationSceneName);
+      const duplicate: SceneItemSnapshot = {
+        ...item,
+        id: state.nextSceneItemId,
+        transform: copyIn(item.transform),
+        privateSettings: copyIn(item.privateSettings),
+        index: destination.items.length,
+      };
+      return changed(
+        {
+          ...updateScene(state, destinationSceneName, (scene) => ({
+            ...scene,
+            items: [...scene.items, duplicate],
+          })),
+          nextSceneItemId: state.nextSceneItemId + 1,
+        },
+        { sceneItemId: duplicate.id }
+      );
+    }
+
     case "GetSceneItemTransform":
       return unchanged(state, {
         sceneItemTransform: renderedTransform(
@@ -559,6 +627,15 @@ const reduceRequest = (
         }))
       );
 
+    case "GetSceneItemEnabled":
+      return unchanged(state, {
+        sceneItemEnabled: requireSceneItem(
+          state,
+          data.sceneName,
+          data.sceneItemId
+        ).enabled,
+      });
+
     case "SetSceneItemEnabled":
       return changed(
         updateSceneItem(state, data.sceneName, data.sceneItemId, (item) => ({
@@ -567,6 +644,15 @@ const reduceRequest = (
         }))
       );
 
+    case "GetSceneItemLocked":
+      return unchanged(state, {
+        sceneItemLocked: requireSceneItem(
+          state,
+          data.sceneName,
+          data.sceneItemId
+        ).locked,
+      });
+
     case "SetSceneItemLocked":
       return changed(
         updateSceneItem(state, data.sceneName, data.sceneItemId, (item) => ({
@@ -574,6 +660,15 @@ const reduceRequest = (
           locked: data.sceneItemLocked,
         }))
       );
+
+    case "GetSceneItemIndex":
+      return unchanged(state, {
+        sceneItemIndex: requireSceneItem(
+          state,
+          data.sceneName,
+          data.sceneItemId
+        ).index,
+      });
 
     case "SetSceneItemIndex": {
       const target = requireScene(state, data.sceneName);
@@ -591,6 +686,23 @@ const reduceRequest = (
         }))
       );
     }
+
+    case "GetSceneItemBlendMode":
+      return unchanged(state, {
+        sceneItemBlendMode: requireSceneItem(
+          state,
+          data.sceneName,
+          data.sceneItemId
+        ).blendMode,
+      });
+
+    case "SetSceneItemBlendMode":
+      return changed(
+        updateSceneItem(state, data.sceneName, data.sceneItemId, (item) => ({
+          ...item,
+          blendMode: data.sceneItemBlendMode,
+        }))
+      );
 
     case "GetInputSettings": {
       const value = requireInput(state, data.inputName);
@@ -649,6 +761,19 @@ const reduceRequest = (
         }))
       );
 
+    case "GetInputAudioBalance":
+      return unchanged(state, {
+        inputAudioBalance: requireInput(state, data.inputName).audioBalance,
+      });
+
+    case "SetInputAudioBalance":
+      return changed(
+        updateInput(state, data.inputName, (value) => ({
+          ...value,
+          audioBalance: data.inputAudioBalance,
+        }))
+      );
+
     case "GetInputAudioSyncOffset":
       return unchanged(state, {
         inputAudioSyncOffset: requireInput(state, data.inputName)
@@ -676,6 +801,19 @@ const reduceRequest = (
         }))
       );
 
+    case "GetInputAudioTracks":
+      return unchanged(state, {
+        inputAudioTracks: requireInput(state, data.inputName).audioTracks,
+      });
+
+    case "SetInputAudioTracks":
+      return changed(
+        updateInput(state, data.inputName, (value) => ({
+          ...value,
+          audioTracks: copyIn(data.inputAudioTracks),
+        }))
+      );
+
     case "GetInputPropertiesListPropertyItems": {
       const items =
         requireInput(state, data.inputName).propertyLists[data.propertyName] ??
@@ -688,6 +826,10 @@ const reduceRequest = (
         })),
       });
     }
+
+    case "PressInputPropertiesButton":
+      requireInput(state, data.inputName);
+      return unchanged(state);
 
     case "GetSourcePrivateSettings":
       return unchanged(state, {
@@ -833,6 +975,27 @@ const reduceRequest = (
       requireScene(state, data.sceneName);
       return changed({ ...state, currentPreviewSceneName: data.sceneName });
 
+    case "GetSceneSceneTransitionOverride": {
+      const scene = requireScene(state, data.sceneName);
+      return unchanged(state, {
+        transitionName: scene.transitionName,
+        transitionDuration: scene.transitionDuration,
+      });
+    }
+
+    case "SetSceneSceneTransitionOverride":
+      return changed(
+        updateScene(state, data.sceneName, (scene) => ({
+          ...scene,
+          ...(data.transitionName === undefined
+            ? {}
+            : { transitionName: data.transitionName }),
+          ...(data.transitionDuration === undefined
+            ? {}
+            : { transitionDuration: data.transitionDuration }),
+        }))
+      );
+
     default:
       throw new RequestError(
         204,
@@ -853,8 +1016,10 @@ const initialState = (options: Options): State => {
     filters: (seed.filters ?? []).map(filterFromSeed),
     muted: seed.muted ?? false,
     volumeMul: seed.volumeMul ?? 1,
+    audioBalance: seed.audioBalance ?? 0.5,
     audioSyncOffset: seed.audioSyncOffset ?? 0,
     audioMonitorType: seed.audioMonitorType ?? "OBS_MONITORING_TYPE_NONE",
+    audioTracks: copyIn(seed.audioTracks ?? {}),
     propertyLists: copyIn(seed.propertyLists ?? {}),
   }));
   const inputByName = (name: string) =>
@@ -864,6 +1029,8 @@ const initialState = (options: Options): State => {
     uuid: `mock-scene-${nextUuid++}`,
     privateSettings: copyIn(seed.privateSettings ?? {}),
     filters: (seed.filters ?? []).map(filterFromSeed),
+    transitionName: seed.transitionName ?? null,
+    transitionDuration: seed.transitionDuration ?? null,
     items: (seed.items ?? []).map((item, index) => {
       const id = item.id ?? nextSceneItemId++;
       nextSceneItemId = Math.max(nextSceneItemId, id + 1);
@@ -876,6 +1043,7 @@ const initialState = (options: Options): State => {
           ...defaultTransform(inputByName(item.sourceName)),
           ...copyIn(item.transform ?? {}),
         },
+        blendMode: item.blendMode ?? "OBS_BLEND_NORMAL",
         privateSettings: copyIn(item.privateSettings ?? {}),
         index,
       };
@@ -899,16 +1067,27 @@ const initialState = (options: Options): State => {
 export const make = (options: Options = {}) => {
   let state = deepFreeze(initialState(options));
   let calls: ReadonlyArray<RecordedCall> = [];
-  let service!: OBSSocket;
+  let service: OBSSocket | undefined;
+  const occurrences = new Map<string, number>();
 
   const ws = {
-    call: (requestType: string, requestData?: Record<string, any>) =>
-      Effect.runPromise(service.call(requestType as any, requestData as any)),
+    call: <Type extends keyof RequestTypes>(
+      requestType: Type,
+      requestData?: RequestTypes[Type]
+    ) => {
+      if (!service) {
+        throw new Error("Mock OBSSocket is not initialized");
+      }
+      return Effect.runPromise(service.call(requestType, requestData));
+    },
   } as unknown as OBSWebSocket;
 
-  service = {
-    call: (requestType, requestData) => {
-      const data = copyIn((requestData ?? {}) as Record<string, any>);
+  const initializedService: OBSSocket = {
+    call: <Type extends keyof RequestTypes>(
+      requestType: Type,
+      requestData?: RequestTypes[Type]
+    ) => {
+      const data: Record<string, any> = copyIn(requestData ?? {});
       calls = Object.freeze([
         ...calls,
         {
@@ -916,27 +1095,47 @@ export const make = (options: Options = {}) => {
           ...(requestData === undefined ? {} : { requestData: data }),
         },
       ]);
-      return Effect.try({
+      const occurrence = (occurrences.get(requestType) ?? 0) + 1;
+      occurrences.set(requestType, occurrence);
+      const failure = options.failures?.find(
+        (value) =>
+          value.requestType === requestType &&
+          (value.occurrence ?? 1) === occurrence
+      );
+      const request = Effect.try({
         try: () => {
+          if (failure && (failure.phase ?? "before") === "before") {
+            throw new RequestError(failure.code ?? 500, failure.message);
+          }
           const reduction = reduceRequest(state, requestType, data);
           state = deepFreeze(reduction.state);
-          return reduction.response as any;
+          if (failure?.phase === "after") {
+            throw new RequestError(failure.code ?? 500, failure.message);
+          }
+          return reduction.response as ResponseTypes[Type];
         },
         catch: (cause) => {
-          const error = cause as RequestError;
+          const error =
+            typeof cause === "object" && cause !== null ? cause : {};
+          const message = "message" in error ? error.message : undefined;
+          const code = "code" in error ? error.code : undefined;
           return new OBSError({
-            message: `OBS request "${requestType}" failed: Error: ${error.message}`,
-            cause: { code: error.code, message: error.message },
+            message: `OBS request "${requestType}" failed: Error: ${message}`,
+            cause: { code, message },
           });
         },
-      }) as any;
+      });
+      return options.requestDelayMs
+        ? Effect.sleep(options.requestDelayMs).pipe(Effect.andThen(request))
+        : request;
     },
     ws,
   };
+  service = initializedService;
 
   return {
-    service,
-    layer: Layer.succeed(OBSSocket, service),
+    service: initializedService,
+    layer: Layer.succeed(OBSSocket, initializedService),
     get calls() {
       return calls;
     },

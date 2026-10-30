@@ -10,10 +10,8 @@ export * as Sceneify from "./Sceneify.ts";
 export * from "./InputType.ts";
 export * from "./FilterType.ts";
 
-// Declarations
-export * from "./Input.ts";
-export * from "./Filter.ts";
-
-// Runtime
-export * from "./Scene.ts";
-export * from "./SceneItem.ts";
+// Declarations and runtime
+export * as Input from "./Input.ts";
+export * as Filter from "./Filter.ts";
+export * as Scene from "./Scene.ts";
+export * as SceneItem from "./SceneItem.ts";

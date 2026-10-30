@@ -1,16 +1,16 @@
 import { FilterType } from "@sceneify/core-rewrite";
 import { Schema } from "effect";
 
-export class ApplyLUTFilter extends FilterType("clut_filter")({
+export class ApplyLUTFilter extends FilterType("clut_filter", {
   image_path: Schema.String,
 }) {}
 
-export class AspectRatioFilter extends FilterType("scale_filter")({
+export class AspectRatioFilter extends FilterType("scale_filter", {
   resolution: Schema.String,
   sampling: Schema.String,
 }) {}
 
-export class ChromaKeyFilter extends FilterType("chroma_key_filter_v2")({
+export class ChromaKeyFilter extends FilterType("chroma_key_filter_v2", {
   brightness: Schema.Number,
   contrast: Schema.Number,
   gamma: Schema.Number,
@@ -22,12 +22,17 @@ export class ChromaKeyFilter extends FilterType("chroma_key_filter_v2")({
   spill: Schema.Number,
 }) {}
 
-export class ColorCorrectionFilter extends FilterType("color_filter_v2")({
+export class ColorCorrectionFilter extends FilterType("color_filter_v2", {
   brightness: Schema.Number,
+  contrast: Schema.Number,
+  gamma: Schema.Number,
   hue_shift: Schema.Number,
+  opacity: Schema.Number,
+  saturation: Schema.Number,
+  tint: Schema.Number,
 }) {}
 
-export class ColorKeyFilter extends FilterType("color_key_filter_v2")({
+export class ColorKeyFilter extends FilterType("color_key_filter_v2", {
   brightness: Schema.Number,
   contrast: Schema.Number,
   gamma: Schema.Number,
@@ -38,7 +43,7 @@ export class ColorKeyFilter extends FilterType("color_key_filter_v2")({
   smoothness: Schema.Number,
 }) {}
 
-export class CompressorFilter extends FilterType("compressor_filter")({
+export class CompressorFilter extends FilterType("compressor_filter", {
   ratio: Schema.Number,
   threshold: Schema.Number,
   attack_time: Schema.Number,
@@ -47,15 +52,15 @@ export class CompressorFilter extends FilterType("compressor_filter")({
   sidechain_source: Schema.String,
 }) {}
 
-export class CropPadFilter extends FilterType("crop_filter")({
+export class CropPadFilter extends FilterType("crop_filter", {
   bottom: Schema.Number,
   left: Schema.Number,
   relative: Schema.Boolean,
   right: Schema.Number,
-  rop: Schema.Number,
+  top: Schema.Number,
 }) {}
 
-export class ExpanderFilter extends FilterType("expander_filter")({
+export class ExpanderFilter extends FilterType("expander_filter", {
   ratio: Schema.Number,
   threshold: Schema.Number,
   attack_time: Schema.Number,
@@ -65,11 +70,11 @@ export class ExpanderFilter extends FilterType("expander_filter")({
   presets: Schema.Literal("expander", "gate"),
 }) {}
 
-export class GainFilter extends FilterType("gain_filter")({
+export class GainFilter extends FilterType("gain_filter", {
   db: Schema.Number,
 }) {}
 
-export class ImageMaskBlendFilter extends FilterType("mask_filter_v2")({
+export class ImageMaskBlendFilter extends FilterType("mask_filter_v2", {
   image_path: Schema.String,
   type: Schema.Literal(
     "mask_alpha_filter.effect",
@@ -80,23 +85,24 @@ export class ImageMaskBlendFilter extends FilterType("mask_filter_v2")({
   ),
 }) {}
 
-export class InvertPolarityFilter extends FilterType("invert_polarity_filter")(
+export class InvertPolarityFilter extends FilterType(
+  "invert_polarity_filter",
   {}
 ) {}
 
-export class LimiterFilter extends FilterType("limiter_filter")({
+export class LimiterFilter extends FilterType("limiter_filter", {
   threshold: Schema.Number,
   release_time: Schema.Number,
 }) {}
 
-export class LumaKeyFilter extends FilterType("luma_key_filter")({
+export class LumaKeyFilter extends FilterType("luma_key_filter", {
   luma_max: Schema.Number,
   luma_max_smooth: Schema.Number,
   luma_min: Schema.Number,
   luma_min_smooth: Schema.Number,
 }) {}
 
-export class NoiseGateFilter extends FilterType("noise_gate_filter")({
+export class NoiseGateFilter extends FilterType("noise_gate_filter", {
   open_threshold: Schema.Number,
   close_threshold: Schema.Number,
   attack_time: Schema.Number,
@@ -104,17 +110,18 @@ export class NoiseGateFilter extends FilterType("noise_gate_filter")({
   release_time: Schema.Number,
 }) {}
 
-export class NoiseSuppressFilter extends FilterType("noise_suppress_filter_v2")(
+export class NoiseSuppressFilter extends FilterType(
+  "noise_suppress_filter_v2",
   {
     method: Schema.Literal("speex", "rnnoise", "nvafx"),
   }
 ) {}
 
-export class RenderDelayFilter extends FilterType("gpu_delay")({
+export class RenderDelayFilter extends FilterType("gpu_delay", {
   delay_ms: Schema.Number,
 }) {}
 
-export class ScrollFilter extends FilterType("scroll_filter")({
+export class ScrollFilter extends FilterType("scroll_filter", {
   limit_cx: Schema.Boolean,
   limit_cy: Schema.Boolean,
   loop: Schema.Boolean,
@@ -122,6 +129,6 @@ export class ScrollFilter extends FilterType("scroll_filter")({
   speed_y: Schema.Number,
 }) {}
 
-export class SharpenFilter extends FilterType("sharpness_filter_v2")({
+export class SharpenFilter extends FilterType("sharpness_filter_v2", {
   sharpness: Schema.Number,
 }) {}

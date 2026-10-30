@@ -4,13 +4,13 @@ import { InputType, type InputTypeSettings } from "../src/InputType.js";
 import { Schema } from "effect";
 
 describe("InputType", () => {
-  class BrowserSource extends InputType("browser_source")({
+  class BrowserSource extends InputType("browser_source", {
     url: Schema.String,
     width: Schema.Number,
     height: Schema.Number,
   }) {}
 
-  class ColorSource extends InputType("color_source_v3")({
+  class ColorSource extends InputType("color_source_v3", {
     color: Schema.Number,
     width: Schema.Number,
     height: Schema.Number,

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { Effect, Layer, Schema } from "effect";
 import { FilterType } from "../src/FilterType.js";
-import { Input } from "../src/Input.js";
+import * as Input from "../src/Input.js";
 import { InputType } from "../src/InputType.js";
 import { MockOBSSocket } from "../src/index.js";
-import { Scene } from "../src/Scene.js";
+import * as Scene from "../src/Scene.js";
 import * as Sceneify from "../src/Sceneify.js";
 
 const runCall = (
@@ -122,12 +122,12 @@ describe("MockOBSSocket", () => {
     });
     await runCall(mock, "SetSourcePrivateSettings", {
       sourceName: "Chat",
-      sourceSettings: { SCENEIFY: { init: "created" } },
+      sourceSettings: { SCENEIFY: {} },
     });
     await runCall(mock, "SetSceneItemPrivateSettings", {
       sceneName: "Main",
       sceneItemId: created.sceneItemId,
-      sceneItemSettings: { SCENEIFY: { init: "created" } },
+      sceneItemSettings: { SCENEIFY: { key: "chat" } },
     });
     await runCall(mock, "SetSceneItemTransform", {
       sceneName: "Main",
@@ -176,12 +176,12 @@ describe("MockOBSSocket", () => {
 
     const state = mock.snapshot();
     expect(state.inputs[0]?.privateSettings).toEqual({
-      SCENEIFY: { init: "created" },
+      SCENEIFY: {},
     });
     expect(state.scenes[0]?.items[0]).toMatchObject({
       id: created.sceneItemId,
       transform: { positionX: 20, scaleX: 0.5 },
-      privateSettings: { SCENEIFY: { init: "created" } },
+      privateSettings: { SCENEIFY: { key: "chat" } },
     });
   });
 
@@ -238,12 +238,12 @@ describe("MockOBSSocket", () => {
   });
 
   it("supports a complete Scene.sync without request handlers", async () => {
-    class BrowserSource extends InputType("browser_source")({
+    class BrowserSource extends InputType("browser_source", {
       url: Schema.String,
       width: Schema.Number,
       height: Schema.Number,
     }) {}
-    class ColorCorrection extends FilterType("color_filter_v2")({
+    class ColorCorrection extends FilterType("color_filter_v2", {
       brightness: Schema.Number,
     }) {}
 
@@ -271,7 +271,7 @@ describe("MockOBSSocket", () => {
       },
     });
     const mock = MockOBSSocket.make();
-    const layer = Layer.merge(mock.layer, Sceneify.layer);
+    const layer = Sceneify.layer.pipe(Layer.provide(mock.layer));
 
     const runtime = await Effect.runPromise(
       Scene.sync(declaration).pipe(Effect.scoped, Effect.provide(layer))
@@ -282,7 +282,7 @@ describe("MockOBSSocket", () => {
       scenes: [
         {
           name: "Main",
-          privateSettings: { SCENEIFY: { init: "created" } },
+          privateSettings: { SCENEIFY: {} },
           items: [
             {
               sourceName: "Chat",
@@ -298,7 +298,7 @@ describe("MockOBSSocket", () => {
           name: "Chat",
           kind: "browser_source",
           privateSettings: {
-            SCENEIFY: { init: "created", filters: [{ name: "Color" }] },
+            SCENEIFY: { filters: [{ key: "color", name: "Color" }] },
           },
           filters: [
             {

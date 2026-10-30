@@ -10,7 +10,7 @@ import {
   ColorCorrectionFilter,
   MacOSScreenCapture,
 } from "@sceneify/sources";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 
 // README
 // Running this code requies that you create a scene named "Linked Scene" with a single
@@ -159,8 +159,11 @@ const program = Effect.gen(function* () {
 });
 
 program.pipe(
-  Effect.provide(OBSSocket.layer({ url: "ws:localhost:4455" })),
-  Effect.provide(Sceneify.layer),
+  Effect.provide(
+    Sceneify.layer.pipe(
+      Layer.provide(OBSSocket.layer({ url: "ws://localhost:4455" }))
+    )
+  ),
   Effect.runPromise
 );
 

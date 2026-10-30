@@ -10,13 +10,32 @@
  *   npx @sceneify/obs-to-code --url ws://192.168.1.100:4455 --password secret
  */
 
-// @ts-ignore Node.js global
-const process = (globalThis as any).process;
+interface NodeProcess {
+  argv: string[];
+  exit(code?: number): never;
+}
 
-import { Console, Effect } from "effect";
+function isNodeProcess(value: unknown): value is NodeProcess {
+  if (typeof value !== "object" || value === null) return false;
+  const argv = Reflect.get(value, "argv");
+  const exit = Reflect.get(value, "exit");
+  return (
+    Array.isArray(argv) &&
+    argv.every((argument) => typeof argument === "string") &&
+    typeof exit === "function"
+  );
+}
+
+const processValue = Reflect.get(globalThis, "process");
+if (!isNodeProcess(processValue)) {
+  throw new Error("This CLI requires Node.js");
+}
+const process = processValue;
+
+import { Console, Effect, Layer } from "effect";
 import { FileSystem } from "@effect/platform";
 import { NodeFileSystem } from "@effect/platform-node";
-import { OBSSocket } from "@sceneify/core-rewrite";
+import { OBSSocket, type ConnectionError } from "@sceneify/core-rewrite";
 import { generateCode } from "./index.ts";
 
 interface CLIOptions {
@@ -124,7 +143,12 @@ const runCli = (argv: string[]) =>
 
     // Run the Effect-based generation
     const code = yield* generateCode().pipe(
-      Effect.provide(OBSSocket.layer(config))
+      Effect.provide(
+        OBSSocket.layer(config) as unknown as Layer.Layer<
+          OBSSocket.OBSSocket,
+          ConnectionError
+        >
+      )
     );
 
     if (options.output) {
@@ -137,11 +161,12 @@ const runCli = (argv: string[]) =>
     }
   });
 
-// Execute with FileSystem layer provided
-const program = runCli(process.argv).pipe(
-  Effect.catchAll((error) => Console.error(`Error: ${error}`))
-);
-
 Effect.runPromise(
-  program.pipe(Effect.provide(NodeFileSystem.layer))
-).then(() => process.exit(0)).catch(() => process.exit(1));
+  runCli(process.argv).pipe(Effect.provide(NodeFileSystem.layer))
+).then(
+  () => process.exit(0),
+  (error) => {
+    console.error(`Error: ${error}`);
+    process.exit(1);
+  }
+);

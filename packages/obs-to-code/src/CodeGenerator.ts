@@ -54,7 +54,10 @@ export class CodeGenerator {
   generate(data: OBSData): Effect.Effect<string, UnknownKindError> {
     return Effect.try({
       try: () => this.generateSync(data),
-      catch: (error) => error as UnknownKindError,
+      catch: (error) => {
+        if (error instanceof UnknownKindError) return error;
+        throw error;
+      },
     });
   }
 
@@ -62,6 +65,8 @@ export class CodeGenerator {
    * Synchronous code generation (internal implementation).
    */
   private generateSync(data: OBSData): string {
+    this.resetState();
+
     // Collect unknown types first
     this.collectUnknownTypes(data);
 
@@ -122,6 +127,15 @@ export class CodeGenerator {
     return lines.join("\n");
   }
 
+  private resetState(): void {
+    this.inputVarNames.clear();
+    this.sceneVarNames.clear();
+    this.usedNames.clear();
+    this.unknownInputs.clear();
+    this.unknownFilters.clear();
+    this.registry.resetUsedTypes();
+  }
+
   /**
    * Collects all unknown input and filter types.
    */
@@ -135,6 +149,17 @@ export class CodeGenerator {
       }
 
       for (const filter of input.filters) {
+        if (!this.registry.isKnownFilterKind(filter.kind)) {
+          if (!this.options.allowInlineDefinitions) {
+            throw new UnknownKindError("filter", filter.kind);
+          }
+          this.unknownFilters.set(filter.kind, filter);
+        }
+      }
+    }
+
+    for (const scene of data.scenes) {
+      for (const filter of scene.filters) {
         if (!this.registry.isKnownFilterKind(filter.kind)) {
           if (!this.options.allowInlineDefinitions) {
             throw new UnknownKindError("filter", filter.kind);
@@ -169,6 +194,10 @@ export class CodeGenerator {
       const uniqueName = generateUniqueName(baseName, this.usedNames);
       this.sceneVarNames.set(scene.name, uniqueName);
       this.usedNames.add(uniqueName);
+
+      for (const filter of scene.filters) {
+        this.registry.markFilterTypeUsed(filter.kind);
+      }
     }
   }
 
@@ -240,7 +269,7 @@ export class CodeGenerator {
       const className = this.generateInlineFilterClassName(kind);
       const settingsFields = this.generateSettingsFields(filter.settings);
       lines.push(
-        `class ${className} extends FilterType("${kind}")(${settingsFields}) {}`
+        `class ${className} extends FilterType("${kind}", ${settingsFields}) {}`
       );
     }
 
@@ -330,26 +359,7 @@ export class CodeGenerator {
     // Filters
     if (input.filters.length > 0) {
       lines.push(`  filters: {`);
-
-      for (const filter of input.filters) {
-        const filterKey = toCamelCase(filter.name);
-        const filterTypeName = this.getFilterTypeName(filter.kind);
-
-        lines.push(`    ${filterKey}: {`);
-        lines.push(`      type: ${filterTypeName},`);
-        lines.push(`      name: ${formatValue(filter.name)},`);
-
-        if (Object.keys(filter.settings).length > 0) {
-          lines.push(`      settings: ${formatValue(filter.settings, 3)},`);
-        }
-
-        if (!filter.enabled) {
-          lines.push(`      enabled: false,`);
-        }
-
-        lines.push(`    },`);
-      }
-
+      lines.push(...this.generateFilters(input.filters, 2));
       lines.push(`  },`);
     }
 
@@ -403,10 +413,17 @@ export class CodeGenerator {
 
     lines.push(`const ${varName} = Scene.declare({`);
     lines.push(`  name: ${formatValue(scene.name)},`);
+
+    if (scene.filters.length > 0) {
+      lines.push(`  filters: {`);
+      lines.push(...this.generateFilters(scene.filters, 2));
+      lines.push(`  },`);
+    }
+
     lines.push(`  items: {`);
 
+    const usedItemKeys = new Set<string>();
     for (const item of scene.items) {
-      const itemKey = toCamelCase(item.sourceName);
       const inputVarName = this.inputVarNames.get(item.sourceName);
 
       if (!inputVarName) {
@@ -414,12 +431,47 @@ export class CodeGenerator {
         continue;
       }
 
+      const itemKey = generateUniqueName(
+        toCamelCase(item.sourceName),
+        usedItemKeys
+      );
+      usedItemKeys.add(itemKey);
       lines.push(...this.generateSceneItem(itemKey, inputVarName, item, 2));
     }
 
     lines.push(`  },`);
     lines.push(`});`);
     lines.push("");
+
+    return lines;
+  }
+
+  private generateFilters(filters: OBSFilter[], indent: number): string[] {
+    const lines: string[] = [];
+    const indentStr = "  ".repeat(indent);
+    const usedKeys = new Set<string>();
+
+    for (const filter of filters) {
+      const filterKey = generateUniqueName(toCamelCase(filter.name), usedKeys);
+      usedKeys.add(filterKey);
+
+      lines.push(`${indentStr}${filterKey}: {`);
+      lines.push(`${indentStr}  type: ${this.getFilterTypeName(filter.kind)},`);
+      lines.push(`${indentStr}  name: ${formatValue(filter.name)},`);
+
+      if (Object.keys(filter.settings).length > 0) {
+        lines.push(
+          `${indentStr}  settings: ${formatValue(filter.settings, indent + 1)},`
+        );
+      }
+
+      if (!filter.enabled) {
+        lines.push(`${indentStr}  enabled: false,`);
+      }
+
+      lines.push(`${indentStr}  index: ${filter.index},`);
+      lines.push(`${indentStr}},`);
+    }
 
     return lines;
   }
@@ -471,15 +523,29 @@ export class CodeGenerator {
   private cleanTransform(
     transform: OBSSceneItemTransform
   ): OBSSceneItemTransform {
-    const result: OBSSceneItemTransform = {};
+    const {
+      positionX,
+      positionY,
+      scaleX,
+      scaleY,
+      rotation,
+      cropTop,
+      cropBottom,
+      cropLeft,
+      cropRight,
+    } = transform;
 
-    for (const [key, value] of Object.entries(transform)) {
-      if (value !== undefined && value !== null) {
-        (result as any)[key] = value;
-      }
-    }
-
-    return result;
+    return {
+      ...(positionX != null && { positionX }),
+      ...(positionY != null && { positionY }),
+      ...(scaleX != null && { scaleX }),
+      ...(scaleY != null && { scaleY }),
+      ...(rotation != null && { rotation }),
+      ...(cropTop != null && { cropTop }),
+      ...(cropBottom != null && { cropBottom }),
+      ...(cropLeft != null && { cropLeft }),
+      ...(cropRight != null && { cropRight }),
+    };
   }
 
   /**

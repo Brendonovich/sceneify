@@ -13,18 +13,33 @@ export interface OBSSocketConfig {
 /**
  * Metadata stored by Sceneify in OBS private settings to track ownership.
  */
-export type SceneifyPrivateSettings = {
-  init: "created" | "linked";
-};
+export interface SceneifyFilterData {
+  readonly key: string;
+  readonly name: string;
+}
 
 /**
  * Shape of the SCENEIFY key stored in source private settings.
  */
-export type SceneifySourceData = SceneifyPrivateSettings & {
-  filters?: Array<{ name: string }>;
+export type SceneifySourceData = {
+  readonly filters?: ReadonlyArray<SceneifyFilterData>;
 };
 
-interface RequestTypes extends OBS.OBSRequestTypes {
+export type SceneifySceneItemData = {
+  readonly key: string;
+};
+
+export interface SceneifySourcePrivateSettings {
+  readonly SCENEIFY?: SceneifySourceData | null;
+  readonly [key: string]: unknown;
+}
+
+export interface SceneifySceneItemPrivateSettings {
+  readonly SCENEIFY?: SceneifySceneItemData | null;
+  readonly [key: string]: unknown;
+}
+
+export interface RequestTypes extends OBS.OBSRequestTypes {
   GetSourcePrivateSettings: {
     sourceName?: string;
     sourceUuid?: string;
@@ -32,15 +47,70 @@ interface RequestTypes extends OBS.OBSRequestTypes {
   SetSourcePrivateSettings: {
     sourceName?: string;
     sourceUuid?: string;
-    sourceSettings: any;
+    sourceSettings: SceneifySourcePrivateSettings;
+  };
+  GetSceneItemPrivateSettings: {
+    sceneName: string;
+    sceneItemId: number;
+  };
+  SetSceneItemPrivateSettings: {
+    sceneName: string;
+    sceneItemId: number;
+    sceneItemSettings: SceneifySceneItemPrivateSettings;
   };
 }
 
-interface ResponseTypes extends OBS.OBSResponseTypes {
+export type OBSJsonObject = NonNullable<
+  RequestTypes["SetInputSettings"]["inputSettings"]
+>;
+
+export interface ResponseTypes extends OBS.OBSResponseTypes {
+  GetInputList: Omit<OBS.OBSResponseTypes["GetInputList"], "inputs"> & {
+    inputs: Array<{ inputName: string; inputKind: string }>;
+  };
+  GetSceneList: Omit<OBS.OBSResponseTypes["GetSceneList"], "scenes"> & {
+    scenes: Array<{ sceneName: string }>;
+  };
+  GetSceneItemList: Omit<
+    OBS.OBSResponseTypes["GetSceneItemList"],
+    "sceneItems"
+  > & {
+    sceneItems: Array<{
+      sceneItemId: number;
+      sceneItemIndex: number;
+      sourceName: string;
+    }>;
+  };
+  GetSourceFilterList: Omit<
+    OBS.OBSResponseTypes["GetSourceFilterList"],
+    "filters"
+  > & {
+    filters: Array<{
+      filterEnabled: boolean;
+      filterIndex: number;
+      filterKind: string;
+      filterName: string;
+      filterSettings: OBSJsonObject;
+    }>;
+  };
+  GetInputPropertiesListPropertyItems: Omit<
+    OBS.OBSResponseTypes["GetInputPropertiesListPropertyItems"],
+    "propertyItems"
+  > & {
+    propertyItems: Array<{
+      itemName: string;
+      itemEnabled: boolean;
+      itemValue?: string | number;
+    }>;
+  };
   GetSourcePrivateSettings: {
-    sourceSettings: any;
+    sourceSettings: SceneifySourcePrivateSettings;
   };
   SetSourcePrivateSettings: void;
+  GetSceneItemPrivateSettings: {
+    sceneItemSettings: SceneifySceneItemPrivateSettings;
+  };
+  SetSceneItemPrivateSettings: void;
 }
 
 /**
@@ -76,6 +146,10 @@ export const layer = (
     OBSSocket,
     Effect.gen(function* () {
       const ws = new OBSWebSocket();
+      const call = ws.call.bind(ws) as <Type extends keyof RequestTypes>(
+        requestType: Type,
+        requestData?: RequestTypes[Type]
+      ) => Promise<ResponseTypes[Type]>;
 
       // Connect to OBS
       yield* Effect.tryPromise({
@@ -97,9 +171,7 @@ export const layer = (
           Effect.tryPromise({
             try: () => {
               console.log(`OBS.call: ${requestType}`);
-              // Cast needed because our RequestTypes/ResponseTypes extend the
-              // base OBS types with undocumented private settings endpoints.
-              return ws.call(requestType as any, requestData as any) as any;
+              return call(requestType, requestData);
             },
             catch: (error) =>
               new OBSError({

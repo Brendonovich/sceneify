@@ -2,18 +2,18 @@ import { describe, expect, expectTypeOf } from "vitest";
 import { it } from "@effect/vitest";
 import { InputType, type InputTypeSettings } from "../src/InputType.js";
 import { FilterType, type FilterTypeSettings } from "../src/FilterType.js";
-import { Input } from "../src/Input.js";
-import { Scene } from "../src/Scene.js";
+import * as Input from "../src/Input.js";
+import * as Scene from "../src/Scene.js";
 import { Schema } from "effect";
 
 describe("Declaration APIs", () => {
-  class BrowserSource extends InputType("browser_source")({
+  class BrowserSource extends InputType("browser_source", {
     url: Schema.String,
     width: Schema.Number,
     height: Schema.Number,
   }) {}
 
-  class ColorCorrection extends FilterType("color_filter_v2")({
+  class ColorCorrection extends FilterType("color_filter_v2", {
     gamma: Schema.Number,
     contrast: Schema.Number,
     brightness: Schema.Number,

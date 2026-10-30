@@ -26,6 +26,7 @@ export interface OBSFilter {
   kind: string;
   settings: Record<string, unknown>;
   enabled: boolean;
+  index: number;
 }
 
 /**
@@ -61,6 +62,7 @@ export interface OBSSceneItemTransform {
  */
 export interface OBSScene {
   name: string;
+  filters: OBSFilter[];
   items: OBSSceneItem[];
 }
 
@@ -71,6 +73,97 @@ export interface OBSData {
   inputs: OBSInput[];
   scenes: OBSScene[];
 }
+
+type JsonRecord = Record<string, unknown>;
+
+function isJsonRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readField(
+  value: unknown,
+  field: string,
+  type: "string"
+): string;
+function readField(
+  value: unknown,
+  field: string,
+  type: "number"
+): number;
+function readField(
+  value: unknown,
+  field: string,
+  type: "boolean"
+): boolean;
+function readField(
+  value: unknown,
+  field: string,
+  type: "string" | "number" | "boolean"
+): string | number | boolean {
+  if (!isJsonRecord(value)) {
+    throw new TypeError(`Invalid OBS response field "${field}"`);
+  }
+  const fieldValue = value[field];
+  switch (type) {
+    case "string":
+      if (typeof fieldValue === "string") return fieldValue;
+      break;
+    case "number":
+      if (typeof fieldValue === "number") return fieldValue;
+      break;
+    case "boolean":
+      if (typeof fieldValue === "boolean") return fieldValue;
+      break;
+  }
+  throw new TypeError(`Invalid OBS response field "${field}"`);
+}
+
+function readOptionalNumber(value: unknown, field: string): number | undefined {
+  if (!isJsonRecord(value)) {
+    throw new TypeError("Invalid OBS transform response");
+  }
+  const fieldValue = value[field];
+  if (fieldValue === undefined || fieldValue === null) return undefined;
+  if (typeof fieldValue !== "number") {
+    throw new TypeError(`Invalid OBS response field "${field}"`);
+  }
+  return fieldValue;
+}
+
+export function readSceneItemTransform(
+  value: unknown
+): OBSSceneItemTransform {
+  const positionX = readOptionalNumber(value, "positionX");
+  const positionY = readOptionalNumber(value, "positionY");
+  const scaleX = readOptionalNumber(value, "scaleX");
+  const scaleY = readOptionalNumber(value, "scaleY");
+  const rotation = readOptionalNumber(value, "rotation");
+  const cropTop = readOptionalNumber(value, "cropTop");
+  const cropBottom = readOptionalNumber(value, "cropBottom");
+  const cropLeft = readOptionalNumber(value, "cropLeft");
+  const cropRight = readOptionalNumber(value, "cropRight");
+
+  return {
+    ...(positionX !== undefined && { positionX }),
+    ...(positionY !== undefined && { positionY }),
+    ...(scaleX !== undefined && { scaleX }),
+    ...(scaleY !== undefined && { scaleY }),
+    ...(rotation !== undefined && { rotation }),
+    ...(cropTop !== undefined && { cropTop }),
+    ...(cropBottom !== undefined && { cropBottom }),
+    ...(cropLeft !== undefined && { cropLeft }),
+    ...(cropRight !== undefined && { cropRight }),
+  };
+}
+
+export const readOBSString = (value: unknown, field: string): string =>
+  readField(value, field, "string");
+
+export const readOBSNumber = (value: unknown, field: string): number =>
+  readField(value, field, "number");
+
+export const readOBSBoolean = (value: unknown, field: string): boolean =>
+  readField(value, field, "boolean");
 
 /**
  * Fetches all relevant data from OBS via WebSocket.
@@ -88,7 +181,7 @@ export class OBSFetcher {
   async fetchAllData(config: OBSConnectionConfig): Promise<OBSData> {
     try {
       await this.ws.connect(config.url, config.password);
-      
+
       const [inputs, scenes] = await Promise.all([
         this.fetchInputs(),
         this.fetchScenes(),
@@ -108,34 +201,21 @@ export class OBSFetcher {
    */
   private async fetchInputs(): Promise<OBSInput[]> {
     const { inputs } = await this.ws.call("GetInputList");
-    
+
     const inputsWithDetails = await Promise.all(
-      (inputs as Array<{ inputName: string; inputKind: string }>).map(async (input) => {
-        const [settingsResult, filtersResult] = await Promise.all([
-          this.ws.call("GetInputSettings", { inputName: input.inputName as string }),
-          this.ws.call("GetSourceFilterList", { sourceName: input.inputName as string }),
+      inputs.map(async (input) => {
+        const inputName = readOBSString(input, "inputName");
+        const [settingsResult, filters] = await Promise.all([
+          this.ws.call("GetInputSettings", {
+            inputName,
+          }),
+          this.fetchFilters(inputName),
         ]);
 
-        const filters = await Promise.all(
-          (filtersResult.filters as any[]).map(async (filter) => {
-            const filterSettings = await this.ws.call("GetSourceFilter", {
-              sourceName: input.inputName as string,
-              filterName: filter.filterName as string,
-            });
-
-            return {
-              name: filter.filterName as string,
-              kind: filter.filterKind as string,
-              settings: filterSettings.filterSettings as Record<string, unknown>,
-              enabled: filter.filterEnabled as boolean,
-            };
-          })
-        );
-
         return {
-          name: input.inputName as string,
-          kind: input.inputKind as string,
-          settings: settingsResult.inputSettings as Record<string, unknown>,
+          name: inputName,
+          kind: readOBSString(input, "inputKind"),
+          settings: settingsResult.inputSettings,
           filters,
         };
       })
@@ -149,40 +229,36 @@ export class OBSFetcher {
    */
   private async fetchScenes(): Promise<OBSScene[]> {
     const { scenes } = await this.ws.call("GetSceneList");
-    
+
     const scenesWithItems = await Promise.all(
-      (scenes as Array<{ sceneName: string }>).map(async (scene) => {
-        const { sceneItems } = await this.ws.call("GetSceneItemList", {
-          sceneName: scene.sceneName as string,
-        });
+      scenes.map(async (scene) => {
+        const sceneName = readOBSString(scene, "sceneName");
+        const [{ sceneItems }, filters] = await Promise.all([
+          this.ws.call("GetSceneItemList", {
+            sceneName,
+          }),
+          this.fetchFilters(sceneName),
+        ]);
 
         const items = await Promise.all(
-          (sceneItems as any[]).map(async (item) => {
-            const { sceneItemTransform } = await this.ws.call("GetSceneItemTransform", {
-              sceneName: scene.sceneName as string,
-              sceneItemId: item.sceneItemId as number,
-            });
-
-            const transform = sceneItemTransform as Record<string, number>;
+          sceneItems.map(async (item) => {
+            const sceneItemId = readOBSNumber(item, "sceneItemId");
+            const { sceneItemTransform } = await this.ws.call(
+              "GetSceneItemTransform",
+              {
+                sceneName,
+                sceneItemId,
+              }
+            );
 
             return {
-              sceneItemId: item.sceneItemId as number,
-              sourceName: item.sourceName as string,
-              sourceKind: item.sourceKind as string,
-              sceneItemEnabled: item.sceneItemEnabled as boolean,
-              sceneItemLocked: item.sceneItemLocked as boolean,
-              sceneItemIndex: item.sceneItemIndex as number,
-              transform: {
-                positionX: transform.positionX,
-                positionY: transform.positionY,
-                scaleX: transform.scaleX,
-                scaleY: transform.scaleY,
-                rotation: transform.rotation,
-                cropTop: transform.cropTop,
-                cropBottom: transform.cropBottom,
-                cropLeft: transform.cropLeft,
-                cropRight: transform.cropRight,
-              },
+              sceneItemId,
+              sourceName: readOBSString(item, "sourceName"),
+              sourceKind: readOBSString(item, "sourceKind"),
+              sceneItemEnabled: readOBSBoolean(item, "sceneItemEnabled"),
+              sceneItemLocked: readOBSBoolean(item, "sceneItemLocked"),
+              sceneItemIndex: readOBSNumber(item, "sceneItemIndex"),
+              transform: readSceneItemTransform(sceneItemTransform),
             };
           })
         );
@@ -191,12 +267,37 @@ export class OBSFetcher {
         items.sort((a, b) => a.sceneItemIndex - b.sceneItemIndex);
 
         return {
-          name: scene.sceneName as string,
+          name: sceneName,
+          filters,
           items,
         };
       })
     );
 
     return scenesWithItems;
+  }
+
+  private async fetchFilters(sourceName: string): Promise<OBSFilter[]> {
+    const { filters } = await this.ws.call("GetSourceFilterList", {
+      sourceName,
+    });
+
+    return Promise.all(
+      filters.map(async (filter) => {
+        const filterName = readOBSString(filter, "filterName");
+        const filterSettings = await this.ws.call("GetSourceFilter", {
+          sourceName,
+          filterName,
+        });
+
+        return {
+          name: filterName,
+          kind: readOBSString(filter, "filterKind"),
+          settings: filterSettings.filterSettings,
+          enabled: readOBSBoolean(filter, "filterEnabled"),
+          index: readOBSNumber(filter, "filterIndex"),
+        };
+      })
+    );
   }
 }

@@ -7,7 +7,7 @@
  * - Runtime audio adjustments
  */
 
-import { Effect, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import {
   InputType,
   FilterType,
@@ -19,30 +19,30 @@ import {
 
 // ─── Input Types ─────────────────────────────────────────────────────────────
 
-class VideoCaptureSource extends InputType("av_capture_input_v2")({
+class VideoCaptureSource extends InputType("av_capture_input_v2", {
   device: Schema.String,
   device_name: Schema.String,
 }) {}
 
-class AudioInputCapture extends InputType("coreaudio_input_capture")({
+class AudioInputCapture extends InputType("coreaudio_input_capture", {
   device_id: Schema.String,
 }) {}
 
-class ColorSource extends InputType("color_source_v3")({
+class ColorSource extends InputType("color_source_v3", {
   color: Schema.Number,
   width: Schema.Number,
   height: Schema.Number,
 }) {}
 
-class ImageSource extends InputType("image_source")({ file: Schema.String }) {}
+class ImageSource extends InputType("image_source", { file: Schema.String }) {}
 
 // ─── Filter Types ────────────────────────────────────────────────────────────
 
-class NoiseSuppressFilter extends FilterType("noise_suppress_filter_v2")({
+class NoiseSuppressFilter extends FilterType("noise_suppress_filter_v2", {
   method: Schema.Literal("speex", "rnnoise", "nvafx"),
 }) {}
 
-class NoiseGateFilter extends FilterType("noise_gate_filter")({
+class NoiseGateFilter extends FilterType("noise_gate_filter", {
   open_threshold: Schema.Number,
   close_threshold: Schema.Number,
   attack_time: Schema.Number,
@@ -50,7 +50,7 @@ class NoiseGateFilter extends FilterType("noise_gate_filter")({
   release_time: Schema.Number,
 }) {}
 
-class GainFilter extends FilterType("gain_filter")({ db: Schema.Number }) {}
+class GainFilter extends FilterType("gain_filter", { db: Schema.Number }) {}
 
 // ─── Inputs (with inline filters) ───────────────────────────────────────────
 
@@ -226,10 +226,8 @@ const program = Effect.gen(function* () {
 });
 
 const OBSLive = OBSSocket.layer({ url: "ws://localhost:4455" });
+const SceneifyLive = Sceneify.layer.pipe(Layer.provide(OBSLive));
 
-const runnable = program.pipe(
-  Effect.provide(OBSLive),
-  Effect.provide(Sceneify.layer)
-);
+const runnable = program.pipe(Effect.provide(SceneifyLive));
 
 Effect.runPromise(runnable);

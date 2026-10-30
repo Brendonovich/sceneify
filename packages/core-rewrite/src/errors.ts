@@ -9,28 +9,6 @@ export class OBSError extends Data.TaggedError("OBSError")<{
 }> {}
 
 /**
- * Error when an input is not found in OBS
- */
-export class InputNotFoundError extends Data.TaggedError("InputNotFoundError")<{
-  readonly inputName: string;
-}> {
-  override get message() {
-    return `Input not found: ${this.inputName}`;
-  }
-}
-
-/**
- * Error when a scene is not found in OBS
- */
-export class SceneNotFoundError extends Data.TaggedError("SceneNotFoundError")<{
-  readonly sceneName: string;
-}> {
-  override get message() {
-    return `Scene not found: ${this.sceneName}`;
-  }
-}
-
-/**
  * Error when attempting to create an input with a name that already exists in OBS
  */
 export class InputAlreadyExistsError extends Data.TaggedError(
@@ -60,31 +38,14 @@ export class NameConflictError extends Data.TaggedError("NameConflictError")<{
   }
 }
 
-/**
- * Error when a scene item is not found
- */
-export class SceneItemNotFoundError extends Data.TaggedError(
-  "SceneItemNotFoundError"
+export class DeclaredSceneItemRemovalError extends Data.TaggedError(
+  "DeclaredSceneItemRemovalError"
 )<{
   readonly sceneName: string;
-  readonly itemName: string;
+  readonly sceneItemId: number;
 }> {
   override get message() {
-    return `Scene item "${this.itemName}" not found in scene "${this.sceneName}"`;
-  }
-}
-
-/**
- * Error when a filter is not found on an input or scene
- */
-export class FilterNotFoundError extends Data.TaggedError(
-  "FilterNotFoundError"
-)<{
-  readonly sourceName: string;
-  readonly filterName: string;
-}> {
-  override get message() {
-    return `Filter "${this.filterName}" not found on source "${this.sourceName}"`;
+    return `Cannot remove declared scene item (id: ${this.sceneItemId}) from scene "${this.sceneName}". Only dynamically created items can be removed.`;
   }
 }
 
@@ -99,3 +60,9 @@ export class ConnectionError extends Data.TaggedError("ConnectionError")<{
     return `Failed to connect to OBS at ${this.url}`;
   }
 }
+
+export class InvalidDeclarationError extends Data.TaggedError(
+  "InvalidDeclarationError"
+)<{
+  readonly message: string;
+}> {}

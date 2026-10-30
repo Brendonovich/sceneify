@@ -2,20 +2,24 @@
   "name": "@sceneify/obs-to-code",
   "version": "0.0.0",
   "type": "module",
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "bin": {
-    "obs-to-code": "./src/cli.ts"
+    "obs-to-code": "./dist/cli.js"
   },
   "scripts": {
     "build": "tsgo",
     "typecheck": "tsgo --noEmit",
-    "test": "vitest",
-    "postinstall": "effect-language-service tsc-plugin patch"
+    "test": "vitest"
   },
   "publishConfig": {
-    "access": "public",
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts"
+    "access": "public"
   },
   "dependencies": {
     "effect": "^3.12.0",
@@ -34,7 +38,6 @@
     "vitest-tsconfig-paths": "^3.4.1"
   },
   "files": [
-    "dist",
-    "src"
+    "dist"
   ]
 }
