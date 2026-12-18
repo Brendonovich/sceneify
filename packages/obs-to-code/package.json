@@ -1,6 +1,11 @@
 {
   "name": "@sceneify/obs-to-code",
   "version": "0.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Brendonovich/sceneify",
+    "directory": "packages/obs-to-code"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

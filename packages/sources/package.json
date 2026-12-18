@@ -1,6 +1,11 @@
 {
   "name": "@sceneify/sources",
   "version": "0.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Brendonovich/sceneify",
+    "directory": "packages/sources"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
