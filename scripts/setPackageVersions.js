@@ -9,6 +9,7 @@ const fs = require("fs/promises");
 const path = require("path");
 
 const RELEASE_COMMIT_SHA = process.env.RELEASE_COMMIT_SHA;
+const RELEASE_VERSION = process.env.RELEASE_VERSION || process.env.npm_package_version;
 
 if (RELEASE_COMMIT_SHA && RELEASE_COMMIT_SHA.length !== 40) {
   throw new Error(
@@ -19,12 +20,17 @@ if (RELEASE_COMMIT_SHA && RELEASE_COMMIT_SHA.length !== 40) {
 
 const VERSION = RELEASE_COMMIT_SHA
   ? `0.0.0-main-${RELEASE_COMMIT_SHA.substring(0, 8)}`
-  : process.env.npm_package_version;
-  
-  console.log(RELEASE_COMMIT_SHA)
+  : RELEASE_VERSION;
+
+if (!VERSION) {
+  throw new Error("Either RELEASE_COMMIT_SHA or RELEASE_VERSION must be set.");
+}
 
 async function main() {
-  const packages = await fs.readdir(path.join(__dirname, "../packages"));
+  const entries = await fs.readdir(path.join(__dirname, "../packages"), {
+    withFileTypes: true,
+  });
+  const packages = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
   const pkgJsons = {};
   const pkgJsonPaths = {};
 

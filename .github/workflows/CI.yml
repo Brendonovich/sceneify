@@ -4,11 +4,27 @@ permissions:
   contents: read
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version to publish (e.g. 0.1.1). Leave empty to publish a main snapshot.'
+        required: false
+        default: ''
+        type: string
+      dist_tag:
+        description: 'npm dist-tag for the release'
+        required: false
+        default: latest
+        type: choice
+        options:
+          - latest
+          - beta
   push:
     branches: [main]
     paths:
       - 'packages/**'
       - 'scripts/package-smoke.mjs'
+      - 'scripts/setPackageVersions.js'
       - 'package.json'
       - '.github/workflows/CI.yml'
     tags:
@@ -79,7 +95,7 @@ jobs:
   publish:
     name: 'Publish to NPM'
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.repository == 'brendonovich/sceneify'
+    if: github.repository == 'brendonovich/sceneify' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: [build, test]
     permissions:
       contents: read
@@ -103,14 +119,37 @@ jobs:
           name: build-artifacts
           path: packages
 
+      - name: Determine publish mode
+        id: mode
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DIST_TAG: ${{ inputs.dist_tag }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_VERSION" ]; then
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "version=$INPUT_VERSION" >> "$GITHUB_OUTPUT"
+            echo "dist_tag=$INPUT_DIST_TAG" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then
+              echo "dist_tag=beta" >> "$GITHUB_OUTPUT"
+            else
+              echo "dist_tag=latest" >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "mode=main" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Configure main version
-        if: github.ref == 'refs/heads/main'
+        if: steps.mode.outputs.mode == 'main'
         run: pnpm set-package-versions
         env:
           RELEASE_COMMIT_SHA: ${{ github.sha }}
 
       - name: Publish main to npm
-        if: github.ref == 'refs/heads/main'
+        if: steps.mode.outputs.mode == 'main'
         run: |
           for pkg in core sources obs-to-code; do
             name=$(node -p "require('./packages/$pkg/package.json').name")
@@ -123,11 +162,13 @@ jobs:
           done
 
       - name: Configure release version
-        if: github.ref_type == 'tag'
+        if: steps.mode.outputs.mode == 'release'
         run: pnpm set-package-versions
+        env:
+          RELEASE_VERSION: ${{ steps.mode.outputs.version }}
 
       - name: Publish release to npm
-        if: github.ref_type == 'tag'
+        if: steps.mode.outputs.mode == 'release'
         run: |
           for pkg in core sources obs-to-code; do
             name=$(node -p "require('./packages/$pkg/package.json').name")
@@ -135,8 +176,8 @@ jobs:
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name@$version is already published; skipping"
             else
-              pnpm --filter "$name" publish --no-git-checks --access public ${TAG}
+              pnpm --filter "$name" publish --no-git-checks --access public --tag "$DIST_TAG"
             fi
           done
         env:
-          TAG: ${{ (contains(github.ref_name, '-beta.') && '--tag=beta') || ''}}
+          DIST_TAG: ${{ steps.mode.outputs.dist_tag }}
