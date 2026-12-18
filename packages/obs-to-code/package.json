@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Brendonovich/sceneify",
+    "url": "git+https://github.com/Brendonovich/sceneify.git",
     "directory": "packages/obs-to-code"
   },
   "type": "module",
