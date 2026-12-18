@@ -1,36 +1,138 @@
 <p align="center">
-   <img src="website/public/img/logo.svg" alt="Sceneify logo" width="200"/>
+   <img src="website/public/favicon.svg" alt="Sceneify icon" width="120"/>
 </p>
 
 <h1 align="center">Sceneify</h1>
 <p align="center">Configure OBS from code.</p>
 
 <p align="center">
+<a href="https://sceneify.brendonovich.dev">Website</a> ·
+<a href="https://www.npmjs.com/package/@sceneify/core">npm</a> ·
+<a href="https://github.com/Brendonovich/sceneify/issues">Issues</a>
+</p>
+
+<p align="center">
 <a href="https://www.npmjs.com/package/@sceneify/core">
-   <img src="https://img.shields.io/npm/dt/simple-obs?colorB=blue&colorA=black&style=flat-square" alt="Downloads">
+   <img src="https://img.shields.io/npm/dt/@sceneify/core?colorB=blue&colorA=black&style=flat-square" alt="Downloads">
 </a>
 <a href="https://www.npmjs.com/package/@sceneify/core">
-   <img src="https://img.shields.io/npm/v/@sceneify/core/beta?colorB=blue&colorA=black&style=flat-square" alt="Core Version">
+   <img src="https://img.shields.io/npm/v/@sceneify/core?colorB=blue&colorA=black&style=flat-square" alt="Core Version">
 </a>
 <a href="https://bundlephobia.com/result?p=@sceneify/core">
    <img src="https://img.shields.io/bundlephobia/min/@sceneify/core?style=flat-square&colorA=black&colorB=blue" alt="Build Size">
 </a>
 </p>
 
-Using `obs-websocket` can be difficult. Small manipulations of scenes and scene items are manageable, but keeping track of scenes, sources, settings, filters and more can quickly become a daunting task.
+Sceneify is a declarative TypeScript layer over [`obs-websocket`](https://github.com/obs-websocket-community-projects/obs-websocket-js), built on [Effect](https://effect.website).
 
-Sceneify aims to fix this. By working with `Scene`, `Source`, and `SceneItem` objects, you can have unparalleled control over your OBS layouts.
+Describe your sources, scenes, filters, and audio once. `Scene.sync` reconciles OBS with your declaration — creating what is missing and updating what has changed — then hands you live handles to move, mute, and restyle anything while you are on air.
 
-# Beta Warning
+## Quick start
 
-This library is not well tested and is still under heavy development. Feel free to use it, but make sure you make a backup of your scene collections before doing anything with Sceneify.
+Install `@sceneify/core`, `@sceneify/sources`, and the `effect` peer dependency:
 
-## Features
+```bash
+pnpm add @sceneify/core @sceneify/sources effect
+```
 
-- Persistence across code reloads, so scenes and items aren't deleted and recreated each time you run your code
-- `Scene`, `Source` and `SceneItem` are designed to be overridden, allowing for complex layouts to be abstracted into subclasses
+```ts
+import { Effect, Layer } from "effect";
+import { Input, Scene, Sceneify } from "@sceneify/core";
+import * as OBSWebSocket from "@sceneify/core/obs-websocket";
+import { BrowserSource, ColorSource } from "@sceneify/sources";
 
-## Creation And Cleanup
+// 1. Declare sources once. Settings are typed per source.
+const background = Input.declare(ColorSource, {
+  name: "Background",
+  settings: { color: 0xff101014, width: 1920, height: 1080 },
+});
+
+const chat = Input.declare(BrowserSource, {
+  name: "Chat",
+  settings: {
+    url: "https://streamelements.com/overlay/chat",
+    width: 420,
+    height: 720,
+  },
+});
+
+// 2. Place them in a scene with transforms and ordering.
+const main = Scene.declare({
+  name: "Main",
+  items: {
+    background: { source: background, index: 0, lock: true },
+    chat: {
+      source: chat,
+      index: 1,
+      transform: { positionX: 1480, positionY: 40 },
+    },
+  },
+});
+
+// 3. Sync with OBS, then work with the live scene.
+const program = Effect.gen(function* () {
+  const scene = yield* Scene.sync(main);
+  yield* scene.makeProgramScene;
+});
+
+const OBS = OBSWebSocket.layer({ url: "ws://localhost:4455" });
+const SceneifyLive = Sceneify.layer.pipe(Layer.provide(OBS));
+
+Effect.runPromise(program.pipe(Effect.provide(SceneifyLive)));
+```
+
+## How it works
+
+- **Declare** — Sources, filters, and scenes are plain values. Settings are checked against each input's Effect `Schema` as you type.
+- **Sync** — `Scene.sync` reconciles OBS with your declaration: creating missing resources, reapplying declared settings, transforms, locks, indexes, and enabled state, and removing stale resources that Sceneify created.
+- **Control** — `Scene.sync` returns a live handle. Grab items, inputs, and filters by their declaration keys and call small Effects to change OBS immediately. Dynamic items can be added and removed without re-running sync.
+
+## Sources and filters
+
+`@sceneify/sources` ships typed classes and schemas for OBS's built-in inputs and filters, including capture sources, browser and colour sources, colour correction, chroma key, noise suppression, gates, gain, crop, and sharpen.
+
+Plugin or custom sources use the same API: define an `InputType` or `FilterType` with its OBS kind and Effect `Schema`. Filters attach inline to the input that owns them, and are reapplied on every sync.
+
+```ts
+import { FilterType, Input, InputType } from "@sceneify/core";
+import { Schema } from "effect";
+import { ColorCorrectionFilter, VideoCaptureSource } from "@sceneify/sources";
+
+const webcam = Input.declare(VideoCaptureSource, {
+  name: "Webcam",
+  settings: { preset: "default", enable_audio: false },
+  filters: {
+    correction: {
+      type: ColorCorrectionFilter,
+      name: "Webcam Colour",
+      settings: { saturation: 1.15, contrast: 1.08 },
+    },
+  },
+});
+
+class PluginSource extends InputType("my_plugin_source", {
+  channel: Schema.String,
+  opacity: Schema.Number,
+}) {}
+
+class BlurFilter extends FilterType("my_plugin_blur", {
+  radius: Schema.Number,
+}) {}
+```
+
+## Start from OBS
+
+Already have a scene collection you like? `@sceneify/obs-to-code` reads your scenes, inputs, filters, transforms, and ordering over obs-websocket and writes the equivalent Sceneify TypeScript. Commit the result and edit from there.
+
+```bash
+# Export the current OBS scene collection to TypeScript
+npx @sceneify/obs-to-code -o ./scenes.ts
+
+# Or connect to OBS on another machine
+npx @sceneify/obs-to-code --url ws://192.168.1.20:4455 --password secret -o ./scenes.ts
+```
+
+## Creation and cleanup
 
 Sceneify records `created` metadata in OBS private settings for resources it creates.
 
@@ -39,3 +141,15 @@ Sceneify records `created` metadata in OBS private settings for resources it cre
 - Removing a created filter or scene item from a declaration removes it from OBS on the next sync.
 - Manually created resources, which have no Sceneify `created` metadata, are never removed as stale state.
 - Input and filter settings, enabled state, transforms, locks, and explicit indexes are reapplied on every sync.
+
+## Packages
+
+| Package | Description |
+| --- | --- |
+| [`@sceneify/core`](https://www.npmjs.com/package/@sceneify/core) | Declarations, reconciliation, runtime handles, and the raw OBS socket service. |
+| [`@sceneify/sources`](https://www.npmjs.com/package/@sceneify/sources) | Typed classes and Effect schemas for OBS's built-in inputs and filters. |
+| [`@sceneify/obs-to-code`](https://github.com/Brendonovich/sceneify/tree/main/packages/obs-to-code) | CLI and Effect API that turn an existing OBS scene collection into Sceneify code. |
+
+All packages are MIT licensed.
+
+> Sceneify is under active development. Back up your OBS scene collections before using it.
