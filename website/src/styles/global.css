@@ -11,7 +11,6 @@
   --rule: #eaeaea;
   --rule-strong: #d4d4d4;
   --code-bg: #fafafa;
-  --code-head: #f3f3f3;
   --sage: #6f8978;
   --sage-wash: #eef0ec;
   --rail-width: 240px;
@@ -30,7 +29,6 @@ html[data-theme="dark"] {
   --rule: #232323;
   --rule-strong: #3a3a3a;
   --code-bg: #0f0f0f;
-  --code-head: #151515;
   --sage: #86a690;
   --sage-wash: #1a1f1a;
 }
@@ -130,7 +128,7 @@ button {
 }
 
 .brand-mark {
-  width: 20px;
+  width: 27px;
   height: 20px;
   flex: none;
 }
@@ -597,75 +595,6 @@ li code,
   margin-top: 16px;
 }
 
-.code-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 11px 8px 14px;
-  border-bottom: 1px solid var(--rule);
-  background: var(--code-head);
-}
-
-.code-file {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.code-file .dot {
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--rule-strong);
-}
-
-.copy-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  padding: 3px 5px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.03em;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-
-.copy-btn:hover,
-.copy-btn.is-copied {
-  color: var(--ink);
-}
-
-.copy-btn svg {
-  width: 13px;
-  height: 13px;
-}
-
-.copy-btn .icon-check,
-.copy-btn.is-copied .icon-copy {
-  display: none;
-}
-
-.copy-btn.is-copied .icon-check {
-  display: block;
-}
-
 .code-body {
   overflow-x: auto;
 }
@@ -831,7 +760,7 @@ html[data-theme="dark"] .shiki span {
   }
 
   .brand-mark {
-    width: 19px;
+    width: 26px;
     height: 19px;
   }
 
