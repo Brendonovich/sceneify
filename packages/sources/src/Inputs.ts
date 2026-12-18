@@ -1,4 +1,4 @@
-import { InputType } from "@sceneify/core-rewrite";
+import { InputType } from "@sceneify/core";
 import { Schema } from "effect";
 
 const OBSFont = Schema.Struct({

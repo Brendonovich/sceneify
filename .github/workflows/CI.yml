@@ -67,7 +67,7 @@ jobs:
       - name: Build packages
         run: pnpm build:p0
       - name: Test core rewrite
-        run: pnpm --filter @sceneify/core-rewrite test -- --run
+        run: pnpm --filter @sceneify/core test -- --run
       - name: Test code generator
         run: pnpm --filter @sceneify/obs-to-code test -- --run
       - name: Test sources
@@ -89,6 +89,7 @@ jobs:
         with:
           node-version: '22'
           cache: 'pnpm'
+          registry-url: 'https://registry.npmjs.org'
 
       - name: Download build
         uses: actions/download-artifact@v4
@@ -104,10 +105,9 @@ jobs:
 
       - name: Publish main to npm
         if: github.ref == 'refs/heads/main'
-        run: pnpm publish -r ${TAG} --no-git-checks --filter @sceneify/core-rewrite --filter @sceneify/sources --filter @sceneify/obs-to-code --access public
+        run: pnpm publish -r --tag main --no-git-checks --filter @sceneify/core --filter @sceneify/sources --filter @sceneify/obs-to-code --access public
         env:
-          TAG: ${{ (github.ref == 'refs/heads/main' && '--tag=main') || '' }}
-          NPM_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Configure release version
         if: github.ref_type == 'tag'
@@ -115,7 +115,7 @@ jobs:
 
       - name: Publish release to npm
         if: github.ref_type == 'tag'
-        run: pnpm publish -r ${TAG} --no-git-checks --filter @sceneify/core-rewrite --filter @sceneify/sources --filter @sceneify/obs-to-code --access public
+        run: pnpm publish -r ${TAG} --no-git-checks --filter @sceneify/core --filter @sceneify/sources --filter @sceneify/obs-to-code --access public
         env:
           TAG: ${{ (contains(github.ref_name, '-beta.') && '--tag=beta') || ''}}
-          NPM_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

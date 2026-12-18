@@ -5,31 +5,13 @@
   "files": [],
   "references": [
     {
-      "path": "website"
-    },
-    {
-      "path": "packages/animation"
-    },
-    {
-      "path": "packages/animation/tests"
-    },
-    {
       "path": "packages/core"
-    },
-    {
-      "path": "packages/core/tests"
-    },
-    {
-      "path": "packages/filters"
     },
     {
       "path": "packages/sources"
     },
     {
-      "path": "packages/streamfx"
-    },
-    {
-      "path": "packages/core-rewrite"
+      "path": "packages/obs-to-code"
     }
   ]
 }

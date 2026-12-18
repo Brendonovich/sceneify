@@ -1,25 +1,44 @@
 {
   "name": "@sceneify/core",
-  "main": "./src/index.ts",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./obs-websocket": {
+      "types": "./dist/OBSWebSocket.d.ts",
+      "import": "./dist/OBSWebSocket.js"
+    }
+  },
   "scripts": {
-    "build": "tsc",
-    "deno": "deno --unstable-sloppy-imports"
+    "build": "tsgo",
+    "typecheck": "tsgo --noEmit",
+    "test": "vitest",
+    "test:tear": "tear test tests/tear/*.tear.ts --runs 100"
   },
   "publishConfig": {
-    "access": "public",
-    "main": "./dist/index.js",
-    "types": "./dist/index.d.ts"
+    "access": "public"
   },
   "dependencies": {
-    "obs-websocket-js": "5.0.6",
-    "type-fest": "^4.28.0"
+    "obs-websocket-js": "^5.0.6"
   },
   "devDependencies": {
-    "@types/deno": "^2.0.0"
+    "@anomaly/tear": "^0.3.1",
+    "@effect/language-service": "^0.87.5",
+    "@effect/vitest": "^4.1.0",
+    "@vitest/coverage-v8": "^5.0.5",
+    "effect": "^4.1.0",
+    "vitest": "^5.0.5",
+    "vitest-tsconfig-paths": "^3.4.1"
   },
   "files": [
-    "dist",
-    "src"
+    "dist"
   ],
-  "version": "0.0.0-main-4ee385a5"
+  "peerDependencies": {
+    "effect": "^4.0.6"
+  }
 }

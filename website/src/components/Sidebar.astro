@@ -1,0 +1,73 @@
+---
+const toc = [
+  { id: "quick-start", num: "01", label: "Quick start" },
+  { id: "sources", num: "02", label: "Sources" },
+  { id: "scenes", num: "03", label: "Scenes" },
+  { id: "runtime", num: "04", label: "Runtime" },
+  { id: "filters", num: "05", label: "Filters" },
+  { id: "reverse-export", num: "06", label: "Start from OBS" },
+  { id: "packages", num: "07", label: "Packages" },
+];
+---
+
+<aside class="rail">
+  <div class="rail-top">
+    <a href="/" class="brand" aria-label="Sceneify home">
+      <svg class="brand-mark" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="6.75" y="6.75" width="11.5" height="10.25" rx="2" />
+        <path d="M3.75 13.5V4.75a2 2 0 0 1 2-2h10.5" />
+        <path d="M1.25 10.5V2.75a2 2 0 0 1 2-2h10.5" opacity="0.45" />
+      </svg>
+      <span>Sceneify</span>
+    </a>
+    <button class="theme-icon" type="button" data-theme-toggle aria-label="Toggle color theme">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+      </svg>
+    </button>
+  </div>
+
+  <nav class="rail-nav" aria-label="Main">
+    <a href="/" class="rail-link" aria-current="page">Home</a>
+    <a href="#quick-start" class="rail-link">Examples</a>
+    <a href="https://github.com/Brendonovich/sceneify" class="rail-link" target="_blank" rel="noreferrer">GitHub <span class="ext" aria-hidden="true">↗</span></a>
+    <a href="https://www.npmjs.com/package/@sceneify/core" class="rail-link hide-sm" target="_blank" rel="noreferrer">npm <span class="ext" aria-hidden="true">↗</span></a>
+  </nav>
+
+  <div class="rail-meta">
+    <a href="https://github.com/Brendonovich/sceneify" class="rail-meta-row" target="_blank" rel="noreferrer">
+      <span>Open source</span>
+      <span class="val">GitHub ↗</span>
+    </a>
+    <span class="rail-meta-row">
+      <span>License</span>
+      <span class="val">MIT</span>
+    </span>
+    <span class="rail-meta-row">
+      <span>Built for</span>
+      <span class="val">OBS v5</span>
+    </span>
+  </div>
+
+  <nav class="rail-toc" aria-label="On this page">
+    {toc.map((item) => (
+      <a href={`#${item.id}`}>
+        <span class="num">{item.num}</span>
+        <span>{item.label}</span>
+      </a>
+    ))}
+  </nav>
+
+  <div class="rail-foot">
+    <div class="rail-contact">
+      <p class="rail-contact-title">Questions or ideas?</p>
+      <a href="https://github.com/Brendonovich/sceneify/issues" class="rail-contact-link" target="_blank" rel="noreferrer">Open an issue on GitHub ↗</a>
+    </div>
+    <button class="rail-theme" type="button" data-theme-toggle>
+      <span>Appearance</span>
+      <span class="rail-theme-value theme-value">Dark</span>
+    </button>
+    <p class="rail-credit">Built by <a href="https://github.com/Brendonovich" target="_blank" rel="noreferrer">Brendonovich</a></p>
+  </div>
+</aside>

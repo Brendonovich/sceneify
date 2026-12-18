@@ -1,4 +1,4 @@
-import { FilterType } from "@sceneify/core-rewrite";
+import { FilterType } from "@sceneify/core";
 import { Schema } from "effect";
 
 export class ApplyLUTFilter extends FilterType("clut_filter", {

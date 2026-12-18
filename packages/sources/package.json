@@ -19,7 +19,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@sceneify/core-rewrite": "workspace:*",
+    "@sceneify/core": "workspace:*",
     "effect": "^4.1.0",
     "tsgo": "npm:@typescript/native-preview",
     "obs-websocket-js": "^5.0.6"

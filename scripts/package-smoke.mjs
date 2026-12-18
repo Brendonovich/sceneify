@@ -13,7 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const packages = ["core-rewrite", "sources", "obs-to-code"];
+const packages = ["core", "sources", "obs-to-code"];
 const temporaryDirectory = mkdtempSync(
   join(tmpdir(), "sceneify-package-smoke-")
 );
@@ -109,7 +109,7 @@ try {
     [
       "--input-type=module",
       "--eval",
-      'await import("@sceneify/core-rewrite"); await import("@sceneify/obs-to-code");',
+      'await import("@sceneify/core"); await import("@sceneify/obs-to-code");',
     ],
     { cwd: consumerDirectory }
   );

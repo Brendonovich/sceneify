@@ -1,14 +1,35 @@
 {
   "compilerOptions": {
-    "module": "Preserve",
-    "moduleResolution": "Bundler",
-    "target": "ES6",
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleDetection": "force",
+    "verbatimModuleSyntax": true,
     "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "rootDir": "src",
     "outDir": "dist",
-    "skipLibCheck": true,
-    "lib": ["es2020", "dom"],
-    "types": ["@types/deno"],
     "strict": true,
-    "declarationMap": true
-  }
+    "noImplicitOverride": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "skipLibCheck": true,
+    "incremental": true,
+    "composite": true,
+    "noImplicitReturns": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true,
+    "noEmitOnError": false,
+    "noErrorTruncation": false,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "plugins": [
+      {
+        "name": "@effect/language-service"
+      }
+    ],
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "emitDeclarationOnly": false
+  },
+  "include": ["src"]
 }

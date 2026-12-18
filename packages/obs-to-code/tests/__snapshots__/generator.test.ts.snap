@@ -14,7 +14,7 @@ import {
   Scene,
   OBSSocket,
   Sceneify,
-} from "@sceneify/core-rewrite";
+} from "@sceneify/core";
 
 // ─── Inline Type Definitions ────────────────────────────────────────────────
 
@@ -62,7 +62,7 @@ import {
   Scene,
   OBSSocket,
   Sceneify,
-} from "@sceneify/core-rewrite";
+} from "@sceneify/core";
 import {
   BrowserSource,
   ColorSource,
@@ -142,7 +142,7 @@ import {
   Scene,
   OBSSocket,
   Sceneify,
-} from "@sceneify/core-rewrite";
+} from "@sceneify/core";
 import {
   ImageSource,
   ColorCorrectionFilter,

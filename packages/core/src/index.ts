@@ -1,14 +1,17 @@
-export * as definition from "./definition.js";
-export {
-  defineFilterType,
-  FilterTypeSettings,
-  defineInputType,
-  InputTypeSettings,
-  defineScene,
-  defineGroup,
-} from "./definition.js";
-export * as runtime from "./runtime.js";
-export { syncScene } from "./runtime.js";
-export * from "./inputs.js";
-export * from "./filters.js";
-export * from "./obs.js";
+// Errors
+export * from "./errors.ts";
+
+// Services
+export * as OBSSocket from "./OBSSocket.ts";
+export * as MockOBSSocket from "./MockOBSSocket.ts";
+export * as Sceneify from "./Sceneify.ts";
+
+// Types
+export * from "./InputType.ts";
+export * from "./FilterType.ts";
+
+// Declarations and runtime
+export * as Input from "./Input.ts";
+export * as Filter from "./Filter.ts";
+export * as Scene from "./Scene.ts";
+export * as SceneItem from "./SceneItem.ts";

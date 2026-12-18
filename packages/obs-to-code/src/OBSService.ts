@@ -1,5 +1,5 @@
 import { Context, Effect, Layer } from "effect";
-import { OBSSocket } from "@sceneify/core-rewrite";
+import { OBSSocket } from "@sceneify/core";
 import type {
   OBSData,
   OBSFilter,
@@ -12,7 +12,7 @@ import {
   readOBSString,
   readSceneItemTransform,
 } from "./OBSFetcher.ts";
-import type { OBSError } from "@sceneify/core-rewrite";
+import type { OBSError } from "@sceneify/core";
 
 // Core is currently emitted against a distinct Effect type identity. Keep the
 // compatibility cast at this package boundary instead of leaking it into use sites.

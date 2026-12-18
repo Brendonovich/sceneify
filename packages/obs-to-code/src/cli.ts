@@ -35,7 +35,8 @@ const process = processValue;
 import { Console, Effect, Layer } from "effect";
 import * as FileSystem from "effect/FileSystem";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
-import { OBSSocket, type ConnectionError } from "@sceneify/core-rewrite";
+import { OBSSocket, type ConnectionError } from "@sceneify/core";
+import * as OBSWebSocket from "@sceneify/core/obs-websocket";
 import { generateCode } from "./index.ts";
 
 interface CLIOptions {
@@ -144,7 +145,7 @@ const runCli = (argv: string[]) =>
     // Run the Effect-based generation
     const code = yield* generateCode().pipe(
       Effect.provide(
-        OBSSocket.layer(config) as unknown as Layer.Layer<
+        OBSWebSocket.layer(config) as unknown as Layer.Layer<
           OBSSocket.OBSSocket,
           ConnectionError
         >

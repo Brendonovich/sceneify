@@ -14,8 +14,8 @@
     "ts-node": "^10.2.1"
   },
   "dependencies": {
-    "@sceneify/core": "*",
-    "@sceneify/filters": "*",
-    "@sceneify/sources": "*"
+    "@sceneify/core": "workspace:*",
+    "@sceneify/sources": "workspace:*",
+    "effect": "^4.1.0"
   }
 }

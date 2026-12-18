@@ -1,10 +1,10 @@
 # @sceneify/obs-to-code
 
-Reverse-engineer OBS scenes into TypeScript code that uses the @sceneify/core-rewrite API.
+Reverse-engineer OBS scenes into TypeScript code that uses the @sceneify/core API.
 
 ## Overview
 
-This package allows you to export your existing OBS scenes, inputs, filters, and transforms into TypeScript code that can recreate your setup programmatically using the @sceneify/core-rewrite library.
+This package allows you to export your existing OBS scenes, inputs, filters, and transforms into TypeScript code that can recreate your setup programmatically using the @sceneify/core library.
 
 ## Installation
 
@@ -58,7 +58,7 @@ import {
   Scene,
   OBSSocket,
   Sceneify,
-} from "@sceneify/core-rewrite";
+} from "@sceneify/core";
 import {
   BrowserSource,
   ColorSource,
@@ -102,11 +102,12 @@ The `generateCode` function is an Effect that fetches data from OBS and generate
 
 ```typescript
 import { Effect } from "effect";
-import { OBSSocket } from "@sceneify/core-rewrite";
+import { OBSSocket } from "@sceneify/core";
+import * as OBSWebSocket from "@sceneify/core/obs-websocket";
 import { generateCode } from "@sceneify/obs-to-code";
 
 const program = generateCode().pipe(
-  Effect.provide(OBSSocket.layer({ 
+  Effect.provide(OBSWebSocket.layer({ 
     url: "ws://localhost:4455",
     password: "optional-password"
   }))
@@ -120,13 +121,14 @@ console.log(code);
 
 ```typescript
 import { Effect } from "effect";
-import { OBSSocket } from "@sceneify/core-rewrite";
+import { OBSSocket } from "@sceneify/core";
+import * as OBSWebSocket from "@sceneify/core/obs-websocket";
 import { generateCode } from "@sceneify/obs-to-code";
 
 const program = generateCode({ 
   allowInlineDefinitions: false // Throw error for unknown types
 }).pipe(
-  Effect.provide(OBSSocket.layer({ url: "ws://localhost:4455" }))
+  Effect.provide(OBSWebSocket.layer({ url: "ws://localhost:4455" }))
 );
 
 const code = await Effect.runPromise(program);
@@ -138,7 +140,8 @@ Since `generateCode` returns an Effect, you can compose it with other Effect ope
 
 ```typescript
 import { Effect, Console } from "effect";
-import { OBSSocket } from "@sceneify/core-rewrite";
+import { OBSSocket } from "@sceneify/core";
+import * as OBSWebSocket from "@sceneify/core/obs-websocket";
 import { generateCode } from "@sceneify/obs-to-code";
 
 const program = Effect.gen(function* () {
@@ -150,7 +153,7 @@ const program = Effect.gen(function* () {
   
   return code;
 }).pipe(
-  Effect.provide(OBSSocket.layer({ url: "ws://localhost:4455" }))
+  Effect.provide(OBSWebSocket.layer({ url: "ws://localhost:4455" }))
 );
 
 const code = await Effect.runPromise(program);
@@ -158,7 +161,7 @@ const code = await Effect.runPromise(program);
 
 ## How It Works
 
-1. **Connects to OBS** via WebSocket using `@sceneify/core-rewrite`'s OBSSocket
+1. **Connects to OBS** via WebSocket using `@sceneify/core`'s OBSSocket
 2. **Fetches all data**: scenes, inputs, filters, and their transforms
 3. **Maps to known types**: Uses `@sceneify/sources` for known input/filter kinds
 4. **Generates code**: Creates TypeScript that recreates your OBS setup
@@ -182,7 +185,7 @@ Handle errors using Effect's error handling:
 import { Effect } from "effect";
 
 const program = generateCode().pipe(
-  Effect.provide(OBSSocket.layer({ url: "ws://localhost:4455" })),
+  Effect.provide(OBSWebSocket.layer({ url: "ws://localhost:4455" })),
   Effect.catchAll((error) => 
     Effect.sync(() => console.error("Failed:", error))
   )
@@ -209,7 +212,7 @@ const program = generateCode().pipe(
 
 ## See Also
 
-- [@sceneify/core-rewrite](https://github.com/brendonovich/sceneify) - The core library for managing OBS scenes
+- [@sceneify/core](https://github.com/brendonovich/sceneify) - The core library for managing OBS scenes
 - [@sceneify/sources](https://github.com/brendonovich/sceneify) - Pre-defined input and filter types
 
 ## License

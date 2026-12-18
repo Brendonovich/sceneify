@@ -2,17 +2,17 @@
  * @sceneify/obs-to-code
  * 
  * Reverse-engineers OBS scenes into TypeScript code that uses the
- * @sceneify/core-rewrite API.
+ * @sceneify/core API.
  */
 
 import { Effect } from "effect";
-import { OBSSocket } from "@sceneify/core-rewrite";
+import { OBSSocket } from "@sceneify/core";
 import type { OBSData } from "./OBSFetcher.ts";
 import { OBSFetcher } from "./OBSFetcher.ts";
 import { CodeGenerator, type CodeGeneratorOptions } from "./CodeGenerator.ts";
 import { TypeRegistry, UnknownKindError } from "./TypeRegistry.ts";
 import { OBSService, OBSServiceLive } from "./OBSService.ts";
-import type { OBSError } from "@sceneify/core-rewrite";
+import type { OBSError } from "@sceneify/core";
 
 export { OBSFetcher, CodeGenerator, TypeRegistry, UnknownKindError };
 export { OBSService, OBSServiceLive };
@@ -29,8 +29,10 @@ export type { OBSData, CodeGeneratorOptions };
  * 
  * @example
  * ```typescript
+ * import * as OBSWebSocket from "@sceneify/core/obs-websocket";
+ *
  * const program = generateCode({ allowInlineDefinitions: true }).pipe(
- *   Effect.provide(OBSSocket.layer({ url: "ws://localhost:4455" }))
+ *   Effect.provide(OBSWebSocket.layer({ url: "ws://localhost:4455" }))
  * );
  * const code = await Effect.runPromise(program);
  * ```

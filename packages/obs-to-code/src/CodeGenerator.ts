@@ -220,7 +220,7 @@ export class CodeGenerator {
     lines.push("  Scene,");
     lines.push("  OBSSocket,");
     lines.push("  Sceneify,");
-    lines.push('} from "@sceneify/core-rewrite";');
+    lines.push('} from "@sceneify/core";');
 
     // Sources imports
     const usedInputTypes = this.registry.getUsedInputTypes();

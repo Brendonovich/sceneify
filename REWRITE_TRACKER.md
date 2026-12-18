@@ -1,33 +1,33 @@
 # Sceneify Rewrite Tracker
 
-This tracks the work needed to make `@sceneify/core-rewrite` safe, complete, and publishable.
+This tracks the work needed to make `@sceneify/core` safe, complete, and publishable.
 
 ## P0: Safe Reconciliation
 
 - [x] Propagate non-conflict `CreateInput` failures instead of swallowing them.
-  - `packages/core-rewrite/src/Scene.ts:177`
+  - `packages/core/src/Scene.ts:177`
   - Sync must stop without registering an input or using an undefined scene item ID.
 - [x] Reject existing inputs whose OBS kind differs from the declared input type.
-  - `packages/core-rewrite/src/Scene.ts:157`
-  - `packages/core-rewrite/src/errors.ts:46`
+  - `packages/core/src/Scene.ts:157`
+  - `packages/core/src/errors.ts:46`
 - [x] Do not adopt or mutate manually created sources during sync.
-  - `packages/core-rewrite/src/Scene.ts:205`
+  - `packages/core/src/Scene.ts:205`
   - Existing manually created sources should produce a conflict.
 - [x] Track creation status per scene item, not only per source.
   - Add support for OBS scene-item private settings.
   - Stale cleanup must not remove manually created scene items.
 - [x] Make input-filter reconciliation idempotent.
-  - `packages/core-rewrite/src/Scene.ts:269`
+  - `packages/core/src/Scene.ts:269`
   - Create missing filters.
   - Validate existing filter kinds and creation status.
   - Reapply declared settings and enabled state.
   - Remove stale Sceneify-created filters without touching manually created filters.
 - [x] Make scene-filter reconciliation idempotent.
-  - `packages/core-rewrite/src/Scene.ts:127`
+  - `packages/core/src/Scene.ts:127`
   - Repeated sync must not recreate existing filters or fail.
 - [x] Apply declared scene-item indexes.
-  - `packages/core-rewrite/src/SceneItem.ts:48`
-  - `packages/core-rewrite/src/Scene.ts:242`
+  - `packages/core/src/SceneItem.ts:48`
+  - `packages/core/src/Scene.ts:242`
 - [x] Support declarative filter indexes.
   - Add `index` to `Filter.Config` and apply it during sync.
 - [x] Correctly reconcile multiple scene items that reference the same source.
@@ -38,9 +38,9 @@ This tracks the work needed to make `@sceneify/core-rewrite` safe, complete, and
 
 ## P0: Packaging
 
-- [x] Emit executable JavaScript for `@sceneify/core-rewrite`.
-  - `packages/core-rewrite/tsconfig.json:31` currently uses `emitDeclarationOnly`.
-  - `packages/core-rewrite/package.json:14` publishes `dist/index.js`.
+- [x] Emit executable JavaScript for `@sceneify/core`.
+  - `packages/core/tsconfig.json:31` currently uses `emitDeclarationOnly`.
+  - `packages/core/package.json:14` publishes `dist/index.js`.
 - [x] Define correct `main`, `types`, and `exports` entries for development and publication.
 - [x] Add a clean-package smoke test that installs and imports the packed artifact.
 - [x] Emit an executable JavaScript CLI for `@sceneify/obs-to-code`.
@@ -49,7 +49,7 @@ This tracks the work needed to make `@sceneify/core-rewrite` safe, complete, and
 ## P1: Runtime Registry
 
 - [ ] Replace the Phase 2 placeholder registry with real runtime input records.
-  - `packages/core-rewrite/src/Sceneify.ts:3`
+  - `packages/core/src/Sceneify.ts:3`
 - [ ] Store input kind, created/manual status, and runtime identity instead of only the name.
 - [ ] Initialize or reconcile registry state from OBS after startup/reconnection.
 - [ ] Handle source deletion, rename, and external OBS changes.

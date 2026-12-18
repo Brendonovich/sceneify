@@ -1,0 +1,197 @@
+---
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "../styles/global.css";
+import Sidebar from "../components/Sidebar.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = "Sceneify — Configure OBS from code.",
+  description = "Sceneify is a declarative TypeScript layer over obs-websocket. Describe your sources, scenes, filters, and audio in code, sync them into OBS, and control them at runtime.",
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      (() => {
+        try {
+          const stored = localStorage.getItem("theme");
+          const theme =
+            stored === "light" || stored === "dark"
+              ? stored
+              : matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          document.documentElement.dataset.theme = theme;
+        } catch {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href="https://sceneify.brendonovich.dev/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sceneify.brendonovich.dev/" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+  </head>
+  <body>
+    <div class="page">
+      <Sidebar />
+      <main class="main">
+        <div class="content">
+          <slot />
+          <footer class="site-footer">
+            <span>Sceneify — configure OBS from code.</span>
+            <div class="foot-links">
+              <a href="https://github.com/Brendonovich/sceneify" target="_blank" rel="noreferrer">GitHub</a>
+              <a href="https://www.npmjs.com/package/@sceneify/core" target="_blank" rel="noreferrer">npm</a>
+              <a href="https://github.com/Brendonovich" target="_blank" rel="noreferrer">Brendonovich</a>
+            </div>
+          </footer>
+          <p class="foot-note">Sceneify is in no way affiliated with OBS Studio or the OBS Project.</p>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Copy buttons ------------------------------------------------------
+      const fallbackCopy = (text: string) => {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+      };
+
+      const copyText = async (text: string) => {
+        if (navigator.clipboard?.writeText) {
+          try {
+            await Promise.race([
+              navigator.clipboard.writeText(text),
+              new Promise((_, reject) => window.setTimeout(() => reject(new Error("timeout")), 300)),
+            ]);
+            return;
+          } catch {}
+        }
+        fallbackCopy(text);
+      };
+
+      document.querySelectorAll<HTMLElement>("[data-copy]").forEach((button) => {
+        let timer: number | undefined;
+        button.addEventListener("click", async () => {
+          const block = button.closest(".code-block");
+          const target = block?.querySelector(".code-body");
+          const text = button.dataset.copyText ?? target?.textContent ?? "";
+          try {
+            await copyText(text.trim());
+          } catch {
+            return;
+          }
+          button.classList.add("is-copied");
+          const label = button.querySelector<HTMLElement>(".copy-label");
+          if (label) label.textContent = "Copied";
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            button.classList.remove("is-copied");
+            if (label) label.textContent = "Copy";
+          }, 1600);
+        });
+      });
+
+      // Theme toggle ------------------------------------------------------
+      const themeButtons = document.querySelectorAll<HTMLElement>("[data-theme-toggle]");
+      const syncThemeLabels = () => {
+        const dark = document.documentElement.dataset.theme === "dark";
+        document.querySelectorAll<HTMLElement>(".theme-value").forEach((el) => {
+          el.textContent = dark ? "Dark" : "Light";
+        });
+        themeButtons.forEach((button) => {
+          button.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+          button.setAttribute("aria-pressed", String(dark));
+        });
+      };
+      syncThemeLabels();
+      themeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+          document.documentElement.dataset.theme = next;
+          try {
+            localStorage.setItem("theme", next);
+          } catch {}
+          syncThemeLabels();
+        });
+      });
+
+      matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
+        let stored: string | null = null;
+        try {
+          stored = localStorage.getItem("theme");
+        } catch {}
+        if (stored === "light" || stored === "dark") return;
+        document.documentElement.dataset.theme = event.matches ? "dark" : "light";
+        syncThemeLabels();
+      });
+
+      // Active table of contents ------------------------------------------
+      const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>(".rail-toc a"));
+      const sections = tocLinks
+        .map((link) => {
+          const id = link.getAttribute("href")?.slice(1);
+          return id ? document.getElementById(id) : null;
+        })
+        .filter((section): section is HTMLElement => section !== null);
+
+      let ticking = false;
+      const updateActiveSection = () => {
+        ticking = false;
+        if (sections.length === 0) return;
+        let active = sections[0];
+        const atBottom =
+          window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        if (atBottom) {
+          active = sections[sections.length - 1];
+        } else {
+          for (const section of sections) {
+            if (section.getBoundingClientRect().top <= 160) active = section;
+            else break;
+          }
+        }
+        tocLinks.forEach((link) => {
+          if (link.getAttribute("href") === "#" + active.id) {
+            link.setAttribute("aria-current", "true");
+          } else {
+            link.removeAttribute("aria-current");
+          }
+        });
+      };
+
+      const onScroll = () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(updateActiveSection);
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+      updateActiveSection();
+    </script>
+  </body>
+</html>

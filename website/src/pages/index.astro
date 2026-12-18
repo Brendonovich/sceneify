@@ -1,0 +1,397 @@
+---
+import Layout from "../layouts/Layout.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+
+const installCommand = "pnpm add @sceneify/core @sceneify/sources effect";
+
+const quickStart = `
+import { Effect, Layer } from "effect";
+import { Input, Scene, Sceneify } from "@sceneify/core";
+import * as OBSWebSocket from "@sceneify/core/obs-websocket";
+import { BrowserSource, ColorSource } from "@sceneify/sources";
+
+// 1. Declare sources once. Settings are typed per source.
+const background = Input.declare(ColorSource, {
+  name: "Background",
+  settings: { color: 0xff101014, width: 1920, height: 1080 },
+});
+
+const chat = Input.declare(BrowserSource, {
+  name: "Chat",
+  settings: {
+    url: "https://streamelements.com/overlay/chat",
+    width: 420,
+    height: 720,
+  },
+});
+
+// 2. Place them in a scene with transforms and ordering.
+const main = Scene.declare({
+  name: "Main",
+  items: {
+    background: { source: background, index: 0, lock: true },
+    chat: {
+      source: chat,
+      index: 1,
+      // Properties and settings specified in declarations are re-applied
+      // on every Scene.sync.
+      transform: { positionX: 1480, positionY: 40 },
+    },
+  },
+});
+
+// 3. Sync with OBS, then work with the live scene.
+const program = Effect.gen(function* () {
+  const scene = yield* Scene.sync(main);
+  yield* scene.makeProgramScene;
+});
+
+const OBS = OBSWebSocket.layer({ url: "ws://localhost:4455" });
+const SceneifyLive = Sceneify.layer.pipe(Layer.provide(OBS));
+
+Effect.runPromise(program.pipe(Effect.provide(SceneifyLive)));
+`;
+
+const sourcesCode = `
+import { Input, InputType } from "@sceneify/core";
+import { Schema } from "effect";
+import {
+  ColorCorrectionFilter,
+  NoiseSuppressFilter,
+  VideoCaptureSource,
+} from "@sceneify/sources";
+
+// Bundled classes cover OBS's common inputs and filters.
+const webcam = Input.declare(VideoCaptureSource, {
+  name: "Webcam",
+  settings: { preset: "default", enable_audio: false },
+  filters: {
+    correction: {
+      type: ColorCorrectionFilter,
+      name: "Webcam Colour",
+      settings: { saturation: 1.15, contrast: 1.08 },
+    },
+    suppress: {
+      type: NoiseSuppressFilter,
+      name: "Noise Suppression",
+      settings: { method: "rnnoise" },
+    },
+  },
+});
+
+// Plugin sources use the same API: an OBS kind + Effect Schema fields.
+class PluginSource extends InputType("my_plugin_source", {
+  channel: Schema.String,
+  opacity: Schema.Number,
+}) {}
+
+const replay = Input.declare(PluginSource, {
+  name: "Replay",
+  settings: { channel: "main", opacity: 1 },
+});
+`;
+
+const scenesCode = `
+import { Scene, SceneItem } from "@sceneify/core";
+
+// background, hostCamera, guestCamera, chatOverlay, hostMic and
+// guestMic are declarations like the ones above.
+
+const interview = Scene.declare({
+  name: "Interview",
+  items: {
+    background: { source: background, index: 0, lock: true },
+    host: {
+      source: hostCamera,
+      index: 1,
+      transform: {
+        alignment: SceneItem.Alignment.topLeft,
+        positionX: 0,
+        positionY: 0,
+        scaleX: 0.5,
+        scaleY: 0.5,
+        cropTop: 60,
+        cropBottom: 60,
+      },
+    },
+    guest: {
+      source: guestCamera,
+      index: 2,
+      transform: {
+        alignment: SceneItem.Alignment.topLeft,
+        positionX: 960,
+        positionY: 0,
+        scaleX: 0.5,
+        scaleY: 0.5,
+        cropTop: 60,
+        cropBottom: 60,
+      },
+    },
+    chat: {
+      source: chatOverlay,
+      index: 3,
+      transform: { positionX: 1480, positionY: 40 },
+    },
+    hostAudio: { source: hostMic, index: 4 },
+    guestAudio: { source: guestMic, index: 5 },
+  },
+});
+`;
+
+const runtimeCode = `
+const program = Effect.gen(function* () {
+  const scene = yield* Scene.sync(interview);
+  yield* scene.makeProgramScene;
+
+  // Move, show, and lock declared items.
+  const guest = scene.item("guest");
+  yield* guest.setTransform({ positionX: 960, scaleX: 0.5, scaleY: 0.5 });
+  yield* guest.setEnabled(true);
+  yield* guest.setLocked(false);
+
+  // Change typed input settings and filters.
+  const camera = guest.input;
+  yield* camera.setSettings({ preset: "high" });
+  yield* camera.filter("correction").setSettings({ brightness: 0.05 });
+  yield* camera.filter("correction").setEnabled(true);
+
+  // Add an item that is not part of the declaration, then remove it.
+  const timer = yield* scene.createItem({
+    type: BrowserSource,
+    name: "Stream Timer",
+    settings: {
+      url: "https://streamelements.com/overlay/timer",
+      width: 320,
+      height: 100,
+    },
+  });
+  yield* timer.setTransform({ positionX: 32, positionY: 32 });
+  yield* timer.remove();
+});
+`;
+
+const filtersCode = `
+import { FilterType, Input, Scene } from "@sceneify/core";
+import { Schema } from "effect";
+import {
+  ChromaKeyFilter,
+  ColorCorrectionFilter,
+  VideoCaptureSource,
+} from "@sceneify/sources";
+
+const webcam = Input.declare(VideoCaptureSource, {
+  name: "Webcam",
+  settings: { preset: "default", enable_audio: false },
+  filters: {
+    key: {
+      type: ChromaKeyFilter,
+      name: "Webcam Chroma Key",
+      settings: { similarity: 400, smoothness: 80, key_color_type: "green" },
+      enabled: false,
+    },
+    correction: {
+      type: ColorCorrectionFilter,
+      name: "Webcam Colour",
+      settings: { saturation: 1.15, contrast: 1.08 },
+    },
+  },
+});
+
+// Plugin filters use the same API: an OBS kind + Effect Schema fields.
+class BlurFilter extends FilterType("my_plugin_blur", {
+  radius: Schema.Number,
+}) {}
+
+// Grab filters from a live input and change them during the show.
+const program = Effect.gen(function* () {
+  const scene = yield* Scene.sync(main);
+  const camera = scene.item("webcam").input;
+
+  yield* camera.filter("key").setEnabled(true);
+  yield* camera.filter("key").setSettings({ similarity: 500 });
+  yield* camera.filter("correction").setIndex(0);
+});
+`;
+
+const exportCommands = `
+# Export the current OBS scene collection to TypeScript
+npx @sceneify/obs-to-code -o ./scenes.ts
+
+# Or connect to OBS on another machine
+npx @sceneify/obs-to-code --url ws://192.168.1.20:4455 --password secret -o ./scenes.ts
+`;
+
+const generatedCode = `
+// Generated by @sceneify/obs-to-code
+const background = Input.declare(ColorSource, {
+  name: "Background",
+  settings: { color: 0xff2d2d3a, width: 1920, height: 1080 },
+});
+
+const chatOverlay = Input.declare(BrowserSource, {
+  name: "Chat",
+  settings: { url: "https://example.com/chat", width: 400, height: 600 },
+});
+
+const main = Scene.declare({
+  name: "Main",
+  items: {
+    background: { source: background, index: 0 },
+    chatOverlay: {
+      source: chatOverlay,
+      transform: { positionX: 100, positionY: 100 },
+      index: 1,
+    },
+  },
+});
+`;
+---
+
+<Layout>
+  <section class="hero" id="top">
+    <h1>Configure OBS<br /><span class="soft">from code.</span></h1>
+    <p class="hero-sub">
+      Sceneify is a declarative TypeScript layer over <strong>obs-websocket</strong>.
+      Describe your sources, scenes, filters, and audio once. Sync them into OBS,
+      then move, mute, and restyle anything while you are live.
+    </p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="#quick-start">Get started</a>
+      <button
+        class="btn-copy"
+        type="button"
+        data-copy
+        data-copy-text={installCommand}
+        aria-label={"Copy install command: " + installCommand}
+      >
+        <span class="cmd"><span class="prompt">$</span> {installCommand}</span>
+        <svg class="btn-icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+        <svg class="btn-icon icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m5 12 4 4L19 6" />
+        </svg>
+      </button>
+    </div>
+    <a class="hero-note" href="#reverse-export">
+      Already have a setup? Turn your OBS scenes into TypeScript <span class="arrow" aria-hidden="true">↓</span>
+    </a>
+  </section>
+
+  <section class="section" id="quick-start">
+    <h2>Quick start.</h2>
+    <p class="lede">
+      Install <code>@sceneify/core</code>, <code>@sceneify/sources</code>, and its peer
+      dependency <code>effect</code>. Point Sceneify at your OBS WebSocket server and
+      run the script — <code>Scene.sync</code> takes care of the rest.
+    </p>
+    <CodeBlock code={installCommand} lang="bash" filename="terminal" />
+    <CodeBlock code={quickStart} filename="stream.ts" />
+
+    <div class="cards cols-3">
+      <div class="card">
+        <span class="card-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 5-5 7 5 7M16 5l5 7-5 7" /></svg>
+        </span>
+        <h3>Declare</h3>
+        <p>Sources, filters, and scenes are plain values. Settings are checked against each input's schema as you type.</p>
+      </div>
+      <div class="card">
+        <span class="card-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-15.5-6.4L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 15.5 6.4L21 16" /><path d="M16 16h5v5" /></svg>
+        </span>
+        <h3>Sync</h3>
+        <p><code>Scene.sync</code> reconciles OBS with your declaration: creating what is missing and updating what changed.</p>
+      </div>
+      <div class="card">
+        <span class="card-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2" /><circle cx="16" cy="6" r="2" /><circle cx="8" cy="12" r="2" /><circle cx="16" cy="18" r="2" /></svg>
+        </span>
+        <h3>Control</h3>
+        <p>Handles return Effects for transforms, visibility, settings, filters, and audio. Describe first, then drive.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sources">
+    <h2>Sources are typed values.</h2>
+    <p class="lede">
+      <code>@sceneify/sources</code> ships classes and schemas for OBS's built-in
+      inputs and filters. Need a plugin or something custom? Define an
+      <code>InputType</code> with its OBS kind and Effect <code>Schema</code>, then
+      use it exactly the same way. Filters live inline on the input that owns them.
+    </p>
+    <CodeBlock code={sourcesCode} filename="sources.ts" />
+  </section>
+
+  <section class="section" id="scenes">
+    <h2>Scenes are layouts in code.</h2>
+    <p class="lede">
+      A scene declaration names its items, points each at a source, and sets
+      transforms, order, visibility, and locks. Items that share an input across
+      scenes reuse the same OBS source. Use <code>SceneItem.Alignment</code> to
+      anchor items to OBS's transform grid.
+    </p>
+    <CodeBlock code={scenesCode} filename="interview.ts" />
+  </section>
+
+  <section class="section" id="runtime">
+    <h2>Drive it at runtime.</h2>
+    <p class="lede">
+      <code>Scene.sync</code> returns a live handle. Grab items, inputs, and filters
+      by their declaration keys, then call small Effects to change OBS immediately.
+      Dynamic items can be added and removed without re-running sync.
+    </p>
+    <CodeBlock code={runtimeCode} filename="runtime.ts" />
+  </section>
+
+  <section class="section" id="filters">
+    <h2>Filters are declarations too.</h2>
+    <p class="lede">
+      Filters attach inline to the source that owns them. Use the bundled filter
+      classes — colour correction, chroma key, noise suppression, gates, gain,
+      crop, sharpen — or define a <code>FilterType</code> for a plugin. Declared
+      settings and enabled state are reapplied on every sync, and the runtime
+      handle lets you tweak them live.
+    </p>
+    <CodeBlock code={filtersCode} filename="filters.ts" />
+  </section>
+
+  <section class="section" id="reverse-export">
+    <h2>Or start from OBS.</h2>
+    <p class="lede">
+      Already have a scene collection you like? <code>@sceneify/obs-to-code</code>
+      reads your scenes, inputs, filters, transforms, and ordering over
+      obs-websocket and writes the equivalent Sceneify TypeScript. Commit the
+      result and edit from there.
+    </p>
+    <CodeBlock code={exportCommands} lang="bash" filename="terminal" />
+    <CodeBlock code={generatedCode} filename="scenes.ts · generated" />
+  </section>
+
+  <section class="section" id="packages">
+    <h2>Three packages. One small API.</h2>
+    <p class="lede">
+      Install only what you need. <code>@sceneify/core</code> and
+      <code>@sceneify/sources</code> are on npm, and everything is MIT licensed.
+    </p>
+    <div class="pkg-list">
+      <a class="pkg" href="https://www.npmjs.com/package/@sceneify/core" target="_blank" rel="noreferrer">
+        <span class="pkg-name">@sceneify/core</span>
+        <p class="pkg-desc">Declarations, reconciliation, runtime handles, and the raw OBS socket service.</p>
+        <span class="pkg-arrow" aria-hidden="true">npm ↗</span>
+      </a>
+      <a class="pkg" href="https://www.npmjs.com/package/@sceneify/sources" target="_blank" rel="noreferrer">
+        <span class="pkg-name">@sceneify/sources</span>
+        <p class="pkg-desc">Typed classes and Effect schemas for OBS's built-in inputs and filters.</p>
+        <span class="pkg-arrow" aria-hidden="true">npm ↗</span>
+      </a>
+      <a class="pkg" href="https://github.com/Brendonovich/sceneify/tree/main/packages/obs-to-code" target="_blank" rel="noreferrer">
+        <span class="pkg-name">@sceneify/obs-to-code</span>
+        <p class="pkg-desc">CLI and Effect API that turn an existing OBS scene collection into Sceneify code.</p>
+        <span class="pkg-arrow" aria-hidden="true">GitHub ↗</span>
+      </a>
+    </div>
+  </section>
+</Layout>

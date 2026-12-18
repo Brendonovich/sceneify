@@ -1,9 +1,9 @@
 <p align="center">
-   <img src="website/static/img/logo.svg" alt="Sceneify logo" width="200"/>
+   <img src="website/public/img/logo.svg" alt="Sceneify logo" width="200"/>
 </p>
 
 <h1 align="center">Sceneify</h1>
-<p align="center">The easiest way to control OBS from JavaScript</p>
+<p align="center">Configure OBS from code.</p>
 
 <p align="center">
 <a href="https://www.npmjs.com/package/@sceneify/core">

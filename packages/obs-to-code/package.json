@@ -25,7 +25,7 @@
     "effect": "^4.1.0",
     "@effect/platform-node": "^4.1.0",
     "obs-websocket-js": "^5.0.6",
-    "@sceneify/core-rewrite": "workspace:*",
+    "@sceneify/core": "workspace:*",
     "@sceneify/sources": "workspace:*"
   },
   "devDependencies": {

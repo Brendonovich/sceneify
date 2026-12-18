@@ -1,6 +1,6 @@
 {
   "name": "sceneify-root",
-  "version": "1.0.0-beta.5",
+  "version": "0.1.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -14,7 +14,7 @@
   },
   "scripts": {
     "test": "beemo jest",
-    "build:p0": "pnpm --filter @sceneify/core-rewrite build && pnpm --filter @sceneify/sources build && pnpm --filter @sceneify/obs-to-code build",
+    "build:p0": "pnpm --filter @sceneify/core build && pnpm --filter @sceneify/sources build && pnpm --filter @sceneify/obs-to-code build",
     "package:smoke": "node scripts/package-smoke.mjs",
     "set-package-versions": "node scripts/setPackageVersions.js"
   },
